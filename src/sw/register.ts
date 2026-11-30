@@ -59,6 +59,8 @@ export interface RoutingPatch {
 	langFallback?: string[] | null;
 	hijackAction?: "serve" | "redirect" | "off";
 	redirectStatus?: number;
+	/** SW 重定向实现方式：'http' = 3xx（个别浏览器拒绝跟随）；'html' = 200 HTML 跳转页 */
+	redirectMode?: "http" | "html";
 	normalize?: {
 		enabled?: boolean;
 		canonical?: "slash" | "no-slash" | "index-html";

@@ -81,16 +81,10 @@
     "@types/markdown-it": "^14.2.0",
     "@types/mdast": "^4.0.4",
     "@types/sanitize-html": "^2.16.2",
-    "esbuild": "^0.28.2",
     "postcss-combine-duplicated-selectors": "^11.0.0",
     "postcss-import": "^17.0.1",
-    "workbox-build": "^7.4.1",
-    "workbox-cacheable-response": "7.4.1",
-    "workbox-core": "7.4.1",
-    "workbox-expiration": "7.4.1",
-    "workbox-precaching": "7.4.1",
-    "workbox-routing": "7.4.1",
-    "workbox-strategies": "7.4.1"
+    "terser": "^5.36",
+    "vite": "^7.3.7"
   },
   "packageManager": "pnpm@9.14.4"
 }

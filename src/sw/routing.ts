@@ -310,6 +310,31 @@ export function redirectResponse(
 	});
 }
 
+/**
+ * HTML 重定向页：`<meta refresh>` + `<script>location.replace>` 双保险。
+ *
+ * 个别浏览器会拒绝跟随 SW respondWith 返回的 3xx 重定向（跳转失败/白屏），
+ * 返回 200 的 HTML 跳转页兼容性最好：script 即刻 replace（不污染历史记录），
+ * meta refresh 兜底，noscript 提供手动链接。
+ */
+export function htmlRedirectResponse(to: string, reason: string): Response {
+	const meta = to.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+	// JSON.stringify 转义引号；再把 `<` 转成 unicode 转义，防止 </script> 提前闭合
+	const js = JSON.stringify(to).replace(/</g, "\\u003c");
+	const html =
+		'<!doctype html><html><head><meta charset="utf-8">' +
+		`<meta http-equiv="refresh" content="0; url=${meta}">` +
+		`<link rel="canonical" href="${meta}">` +
+		"<title>Redirecting…</title>" +
+		`<script>location.replace(${js})</script>` +
+		"</head><body>" +
+		`<noscript><a href="${meta}">Redirect</a></noscript>` +
+		"</body></html>";
+	const headers = head({ "content-type": "text/html; charset=utf-8" });
+	if (routing.markHeader) headers.set("X-SW-Route", reason);
+	return new Response(html, { status: 200, headers });
+}
+
 /** 命中的语言 key → 对外 URL（重定向目标用目录形式更友好） */
 export function langUrlOf(key: string, lang: string): string {
 	let p = key;
@@ -405,11 +430,13 @@ export async function handleRouting(
 	const r = await resolveRoute(url, ctx.clientId);
 	if (r.empty) return null; // 清单未加载，别乱重定向
 
-	// ① 强制 URL 规范化优先：先 302，下一次请求再命中劫持
+	// ① 强制 URL 规范化优先：先跳转，下一次请求再命中劫持
 	if (r.needNormalize) {
 		const to = new URL(r.canonicalPath, url.origin).href + url.search;
 		mark("redirect", 0, req.url, req.destination);
-		return redirectResponse(to, cfg.normalize.status, "normalize");
+		return routing.redirectMode === "html"
+			? htmlRedirectResponse(to, "normalize")
+			: redirectResponse(to, cfg.normalize.status, "normalize");
 	}
 
 	// ② 只有「通过语言回退命中」才需要处理；直接命中的交给正常流程
@@ -420,7 +447,9 @@ export async function handleRouting(
 	if (cfg.hijackAction === "redirect") {
 		const to = langUrlOf(r.key!, r.lang!);
 		mark("redirect", 0, req.url, req.destination);
-		return redirectResponse(to, cfg.redirectStatus, `lang-redirect:${r.lang}`);
+		return routing.redirectMode === "html"
+			? htmlRedirectResponse(to, `lang-redirect:${r.lang}`)
+			: redirectResponse(to, cfg.redirectStatus, `lang-redirect:${r.lang}`);
 	}
 
 	// 'serve'：劫持返回内容

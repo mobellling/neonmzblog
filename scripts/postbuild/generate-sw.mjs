@@ -1,6 +1,7 @@
 // scripts/postbuild/generate-sw.mjs
 // 生成 dist/sw.js 与 dist/_hash：
-//   1. esbuild 把 src/sw/sw.ts（合并自 packages/sw-ts 的运行时清单管线）打包成单文件
+//   1. vite（terser 最高强度压缩，配置见 vite.sw.config.ts）把 src/sw/sw.ts 打包成
+//      单文件 IIFE —— 编译方案自 packages/sw-ts 移植
 //   2. 遍历 dist 生成 _hash 清单（每行 "<路径> <md5 前 8 位>"）
 //
 // SW 安装时拉取 /_hash，与本地保存的清单做 diff，只下载哈希变化的条目；
@@ -10,21 +11,17 @@
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { build } from "esbuild";
+import { build } from "vite";
 
 const DIST = process.argv[2] || "dist";
 
 await build({
-	entryPoints: ["src/sw/sw.ts"],
-	bundle: true,
-	minify: true,
-	format: "iife",
-	target: "es2020",
-	outfile: join(DIST, "sw.js"),
-	logLevel: "silent",
-	legalComments: "none",
-	treeShaking: true,
-	drop: ["debugger", "console"],
+	configFile: new URL("../../vite.sw.config.ts", import.meta.url).pathname,
+	logLevel: "warn",
+	build: {
+		outDir: DIST,
+		emptyOutDir: false,
+	},
 });
 
 const files = readdirSync(DIST, { recursive: true })
@@ -42,6 +39,7 @@ const lines = files.map((f) => {
 
 writeFileSync(join(DIST, "_hash"), lines.join("\n"));
 
+const size = statSync(join(DIST, "sw.js")).size;
 console.log(
-	`[generate-sw] bundled src/sw/sw.ts → dist/sw.js; _hash generated with ${files.length} files`,
+	`[generate-sw] dist/sw.js ${(size / 1024).toFixed(2)} KB; _hash generated with ${files.length} files`,
 );

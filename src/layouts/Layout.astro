@@ -139,11 +139,12 @@ const bannerOffset =
 			document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
 		</script>
 		<script>
-			import { registerSW } from '@/sw/register';
+			import { registerSW, syncNow } from '@/sw/register';
 
 			const lang = localStorage.getItem('language') ?? 'zh-cn'; // storage 由业务侧管
 
 			registerSW({ url: '/sw.js', scope: '/', language: lang });
+			syncNow();
 		</script>
 
 		<slot name="head"></slot>

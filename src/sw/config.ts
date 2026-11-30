@@ -3,7 +3,7 @@
  * config.ts —— 全部可调项集中在此
  *
  * 设计说明（tree-shaking 友好）：
- *  - 常量一律平铺为具名 export const：esbuild/terser 可直接内联与常量折叠，
+ *  - 常量一律平铺为具名 export const：terser 可直接内联与常量折叠，
  *    未被引用的特性块整块消失，不再被单个巨型 CONFIG 对象拖着走。
  *  - 仅 security 与 routing 保留对象形态：messages.ts 的 sw:security-set /
  *    sw:routing-set 运行时补丁通过 Object.assign 原地修改，扁平化后无法热更新。
@@ -310,6 +310,14 @@ export const routing = {
 	 */
 	hijackAction: "serve" as "serve" | "redirect" | "off",
 	redirectStatus: 302,
+	/**
+	 * SW 重定向的实现方式（normalize 与语言跳转共用）：
+	 *   'http' —— respondWith 返回 3xx。个别浏览器会拒绝跟随 SW 发起的 3xx
+	 *             重定向（跳转失败 / 白屏）。
+	 *   'html' —— 返回 200 的 HTML 跳转页：<meta refresh> + <script>location.replace>
+	 *             + <link rel=canonical> + noscript 兜底链接，兼容性最好（默认）。
+	 */
+	redirectMode: "html" as "http" | "html",
 
 	/* ---- 5. 强制 URL 规范化 ---- */
 	normalize: {

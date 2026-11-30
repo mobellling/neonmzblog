@@ -43,7 +43,6 @@ import {
 } from "./core";
 import { getErrorPage } from "./lang";
 import {
-	entryForUrl,
 	isDeferredRemoved,
 	isManifestReady,
 	manifestLookup,
@@ -84,6 +83,17 @@ export async function handleSameOrigin(
 		/text\/html/i.test(req.headers.get("accept") || "");
 	const dest = acceptHtml ? "document" : String(req.destination);
 	const isNavigation = req.mode === "navigate" || acceptHtml;
+
+	/* ---------------- 清单键解析（更新生效的关键） ---------------- */
+	/**
+	 * 目录 URL（/posts/x/）与清单键（/posts/x/index.html）在 Cache Storage 里
+	 * 是两个不同的条目。如果前台按请求 URL 写缓存、sync 按清单键写缓存，
+	 * sync 更新的副本导航永远读不到 —— 表现为「更新后一直返回旧页面」。
+	 * 因此清单里能解析出的请求，读写一律统一到清单键（canonical）。
+	 */
+	const lookup = await manifestLookup(manifestPathOf(url.href));
+	const entry = lookup.entry;
+	const cacheTarget = lookup.key ? new URL(absUrl(lookup.key)) : url;
 
 	const done = (res: Response, from: From): Response => {
 		const ms = Date.now() - t0;
@@ -157,7 +167,7 @@ export async function handleSameOrigin(
 
 	/* ---------------- 本源不可达：一个请求都不发，直接查缓存 ---------------- */
 	if (!isReachable(url.origin)) {
-		const m = await cacheMatch(cache, url, req as ReqLike, dest, {
+		const m = await cacheMatch(cache, cacheTarget, req as ReqLike, dest, {
 			navFallback: NAV_FALLBACK_OFFLINE,
 		});
 		const res = m.res || (await offlineResponse(req as ReqLike));
@@ -165,22 +175,21 @@ export async function handleSameOrigin(
 	}
 
 	/* ---------------- 在线：Cache First ---------------- */
-	const hit = await cacheMatch(cache, url, req as ReqLike, dest, {
+	const hit = await cacheMatch(cache, cacheTarget, req as ReqLike, dest, {
 		navFallback: navFallbackAllowed(url),
 	});
 
 	if (hit.res) {
-		const entry = await entryForUrl(url.href);
 		// pragma ttl：过期后 stale-while-revalidate
 		if (entry && entry.pragmas.ttl != null && !entry.pragmas.permanent) {
-			const expiry = await readTtl(cacheKeyOf(url, dest));
+			const key = cacheKeyOf(cacheTarget, dest);
+			const expiry = await readTtl(key);
 			if (expiry && expiry < Date.now()) {
-				const key = cacheKeyOf(url, dest);
 				ctx.waitUntil(
 					(async () => {
 						try {
 							const fresh = await scheduledFetch(
-								url.href,
+								cacheTarget.href,
 								P.IDLE,
 								{ cache: cacheModeFor("normal") },
 								QUEUE_TIMEOUT_MS,
@@ -245,24 +254,24 @@ export async function handleSameOrigin(
 	}
 
 	/* ---------------- 写缓存 ---------------- */
-	const key = cacheKeyOf(url, dest);
-	const entry = await entryForUrl(url.href);
+	const key = cacheKeyOf(cacheTarget, dest);
 
 	if (entry) {
-		// 第 5 点：清单里的文件，前台请求下载过就记账，prefetch 不再二次下载
+		// 第 5 点：清单里的文件，前台请求下载过就记账，prefetch 不再二次下载。
+		// 记账键必须是清单键（与 sync 的 manifestPathOf 对齐），目录 URL 才不漏记。
 		if (!entry.pragmas.nocache && res.ok && res.type === "basic") {
 			await cache.put(key, res.clone()).catch(() => undefined);
 			memFeed(key, res, dest);
 			if (entry.pragmas.ttl != null)
 				await writeTtl(key, entry.pragmas.ttl * 1000);
 		}
-		noteSatisfied(url.pathname);
+		noteSatisfied(lookup.key!);
 		if (entry.pragmas.status != null)
 			return done(applyPragmaStatus(res, entry.pragmas.status), "network");
 		return done(res, "network");
 	}
 
-	// 清单外同源静态资源按需缓存
+	// 清单外同源静态资源按需缓存（cacheTarget === url，按请求 URL 键）
 	if (
 		CACHE_OUTSIDE_MANIFEST &&
 		res.ok &&
