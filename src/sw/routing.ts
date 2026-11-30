@@ -183,8 +183,9 @@ const CANON_TEMPLATES: Record<string, string> = {
 export function canonicalPathOf(base: string): string {
 	const n = routing.normalize;
 	const t = n.canonicalTemplate || CANON_TEMPLATES[n.canonical] || "/{path}/";
-	const p = renderTemplate(t, { path: base, lang: "" });
-	return base === "" ? (n.canonical === "index-html" ? "/index.html" : "/") : p;
+	// 根路径恒为 /：即使 canonical 是 index-html 或自定义模板，
+	// 也不允许 / 被规范化成 /index.html
+	return base === "" ? "/" : renderTemplate(t, { path: base, lang: "" });
 }
 
 /**
@@ -276,7 +277,9 @@ export async function resolveRoute(
 	// ④ 是否需要强制规范化
 	const n = cfg.normalize;
 	if (n.enabled) {
-		const rootSkip = n.skipRoot && base === "";
+		// 根跳过只针对字面根 /：/index.html 仍会归一到 /（canonical 恒为 /，
+		// 不会出现 / ↔ /index.html 来回跳）
+		const rootSkip = n.skipRoot && pathname === "/";
 		const langSkip = n.skipIfLangPath && isLangPath;
 		const manifestOk = !n.onlyForManifest || !!blank.entry;
 		// 已命中就直接规范化；未命中但 onlyForManifest=false 时也规范化

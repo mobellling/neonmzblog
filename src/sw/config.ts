@@ -321,7 +321,9 @@ export const routing = {
 
 	/* ---- 5. 强制 URL 规范化 ---- */
 	normalize: {
-		enabled: false,
+		// 跳转目标统一为目录形式 /xxx/（canonical: 'slash'）；根路径 / 恒为 /，
+		// 绝不会变成 /index.html（canonicalPathOf 已硬编码）。
+		enabled: true,
 		/** 规范形式；也可用 canonicalTemplate 自定义覆盖 */
 		canonical: "slash" as "slash" | "no-slash" | "index-html",
 		/** 自定义模板：'/{path}/'、'/{path}'、'/{path}/index.html' */
