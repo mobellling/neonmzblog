@@ -35,7 +35,11 @@ async function fetchTextWait(
   options: RequestInit = {},
 ): Promise<{ response: Response; text: string }>
 {
-  await cond.wait(location.pathname);
+  await cond.wait(location.pathname).catch((reason: Error) => {
+    if (reason.message === "Page changed")
+      throw new TwikooFetchTimeoutError("Page changed");
+    throw reason;
+  });
   return await fetchTextOri(url, options);
 }
 
