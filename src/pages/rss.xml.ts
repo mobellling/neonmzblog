@@ -25,7 +25,7 @@ function escapeXml(value: string): string {
 		.replaceAll("'", "&apos;");
 }
 
-export async function GET(context: APIContext) {
+export async function GET(context: APIContext): Promise<Response> {
 	const blog = await getSortedPosts();
 	const site = absoluteUrl("/", context.site ?? undefined);
 	const channelTitle = escapeXml(siteConfig.title);

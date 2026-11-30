@@ -77,7 +77,7 @@ export async function fetchText(
   return await fetchTextWait(url, options);
 }
 
-export function resetLazyLoadStatus(path : string) {
+export function resetLazyLoadStatus(path : string): void {
   cond.reset(path);
   observe_el();
 }

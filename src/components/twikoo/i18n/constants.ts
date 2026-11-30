@@ -58,8 +58,8 @@ export type ActiveChannelType = Exclude<ChannelType, "serverchain">;
  * PUSHOO 支持的推送渠道清单（21 个，不含 `serverchain`）。
  *
  * 顺序与命名严格对齐 pushoo 的 `ChannelType`，供国际化（渠道文案键）、
- * 配置界面遍历与推送能力校验统一消费。使用 `as const satisfies` 保证
- * 每个字面量都是合法的 {@link ActiveChannelType}。
+ * 配置界面遍历与推送能力校验统一消费。每个字面量的合法性由
+ * {@link PushooChannelValidity} 编译期守卫保证。
  */
 export const PUSHOO_CHANNELS = [
   "webhook",
@@ -83,10 +83,13 @@ export const PUSHOO_CHANNELS = [
   "wxpusher",
   "ntfy",
   "join",
-] as const satisfies readonly ActiveChannelType[];
+] as const;
 
 /** 编译期完备性守卫：约束为 `never`，一旦有渠道漏列即触发约束错误 */
 type EnsureAllChannelsListed<T extends never> = T;
+
+/** 编译期合法性守卫：约束为 `true`，任一渠道不是 {@link ActiveChannelType} 成员即触发错误 */
+type EnsureAllChannelsValid<T extends true> = T;
 
 /**
  * 渠道清单完备性断言的导出类型。
@@ -96,6 +99,17 @@ type EnsureAllChannelsListed<T extends never> = T;
  */
 export type PushooChannelCoverage = EnsureAllChannelsListed<
   Exclude<ActiveChannelType, (typeof PUSHOO_CHANNELS)[number]>
+>;
+
+/**
+ * 渠道清单合法性断言的导出类型。
+ *
+ * 恒为 `true`；当 {@link PUSHOO_CHANNELS} 列出了 {@link ActiveChannelType} 之外的
+ * 渠道名（如拼写错误）时，条件类型判定为 `false`，不满足约束，编译立即失败。
+ * （原先由 `as const satisfies` 承担的校验，isolatedDeclarations 下改由此处承担。）
+ */
+export type PushooChannelValidity = EnsureAllChannelsValid<
+  (typeof PUSHOO_CHANNELS)[number] extends ActiveChannelType ? true : false
 >;
 
 /**

@@ -3,7 +3,7 @@ const DEFAULT_TIMEOUT_MS = 8000;
 export async function fetchWithTimeout(
 	input: string | URL | globalThis.Request,
 	init: RequestInit = {},
-	timeoutMs = DEFAULT_TIMEOUT_MS,
+	timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<Response> {
 	const controller = new AbortController();
 	const timeoutId = setTimeout(() => controller.abort(), timeoutMs);

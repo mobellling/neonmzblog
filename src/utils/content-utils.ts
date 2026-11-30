@@ -9,7 +9,9 @@ async function getRawAboutMultiLanguage() {
 	return allLanguages; //.filter((entry) => entry.id.startsWith("about/"));
 }
 
-export async function getAboutMultiLanguage() {
+export async function getAboutMultiLanguage(): Promise<
+	CollectionEntry<"about">[]
+> {
 	const allAboutPages = await getRawAboutMultiLanguage();
 	const languages = allAboutPages.map((entry) => entry.id);
 	for (let i = 0; i < allAboutPages.length - 1; i++) {
@@ -18,7 +20,7 @@ export async function getAboutMultiLanguage() {
 	return allAboutPages;
 }
 
-export async function getStatusPages() {
+export async function getStatusPages(): Promise<CollectionEntry<"http">[]> {
 	const statusPages = await getCollection("http");
 
 	return statusPages;
@@ -53,7 +55,7 @@ let _getSortedPosts = async () => {
 
 	return sorted;
 };
-export async function getSortedPosts() {
+export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 	return await _getSortedPosts();
 }
 

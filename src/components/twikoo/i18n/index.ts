@@ -22,7 +22,7 @@ import ko_KR from "./locales/ko-KR.json";
 import vi_VN from "./locales/vi-VN.json";
 import id_ID from "./locales/id-ID.json";
 import keys from "./locales/_keys.json";
-import { ref, computed } from 'vue';
+import { computed, ref, type ComputedRef, type Ref } from 'vue';
 
 /** 单个语言的词表 */
 type Locale = Record<string, string>;
@@ -77,7 +77,7 @@ const LANG_ALIASES: Record<string, string> = {
 };
 
 /** 当前语言（初始化后生效） */
-export const currentLang = ref(FALLBACK);
+export const currentLang: Ref<string> = ref(FALLBACK);
 
 /** 分片基址（显式覆写优先；否则从主脚本 URL 推导） */
 let localeBaseUrl = "";
@@ -202,6 +202,6 @@ export function translate(key: TranslationKey, lang?: string): string {
   return table?.[key] ?? BUILTIN[FALLBACK]?.[key] ?? "";
 }
 
-export function t(key: TranslationKey, lang?: string) {
+export function t(key: TranslationKey, lang?: string): ComputedRef<string> {
   return computed(() => translate(key, lang));
 }

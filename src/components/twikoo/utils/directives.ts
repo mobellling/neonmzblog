@@ -121,4 +121,7 @@ export const vClickoutside: ObjectDirective<HTMLElement, () => void> = {
 };
 
 /** 供测试与调试使用的标记名（避免魔法字符串散落） */
-export const DIRECTIVE_MARKS = { MASK_FLAG, CLICKOUTSIDE_FLAG } as const;
+export const DIRECTIVE_MARKS: {
+  readonly MASK_FLAG: typeof MASK_FLAG;
+  readonly CLICKOUTSIDE_FLAG: typeof CLICKOUTSIDE_FLAG;
+} = { MASK_FLAG, CLICKOUTSIDE_FLAG } as const;
