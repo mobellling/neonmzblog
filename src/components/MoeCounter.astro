@@ -15,7 +15,7 @@
  * getloli 参数兼容：num（≥0 时显示固定数字，不再请求 API）、
  * padding（至少显示的位数，左侧补零）、prefix（≥0 时前置其数字位）、
  * offset（水平偏移）、pixelated（像素化渲染）、
- * darkmode（'1' 强制降低亮度 / 'auto' 跟随系统深色 / '0' 不处理）。
+ * darkmode（'1' 强制降低亮度 / 'auto' 跟随 Fuwari 明暗切换（html.dark） / '0' 不处理）。
  */
 interface Props {
 	/** 主题资源基址（以 / 结尾） */
@@ -40,7 +40,7 @@ interface Props {
 	offset?: number;
 	/** 像素化渲染（小尺寸放大主题用） */
 	pixelated?: boolean;
-	/** 暗色模式：'1' 强制降低亮度；'auto' 跟随系统深色；'0' 不处理 */
+	/** 暗色模式：'1' 强制降低亮度；'auto' 跟随 Fuwari 明暗切换（html.dark）；'0' 不处理 */
 	darkmode?: "0" | "1" | "auto";
 	class?: string;
 	style?: string;
@@ -109,13 +109,9 @@ const config = JSON.stringify({
 	></div>
 </div>
 <style is:global>
-	[data-moe-counter][data-darkmode="1"] img {
+	[data-moe-counter][data-darkmode="1"] img,
+	:root.dark [data-moe-counter][data-darkmode="auto"] img {
 		filter: brightness(.6);
-	}
-	@media (prefers-color-scheme: dark) {
-		[data-moe-counter][data-darkmode="auto"] img {
-			filter: brightness(.6);
-		}
 	}
 </style>
 <script>
