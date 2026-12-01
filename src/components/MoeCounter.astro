@@ -1,0 +1,218 @@
+---
+/**
+ * MoeCounter —— 自托管访客计数（前端自渲染 div + img）。
+ *
+ * 资源：`{base}{theme}/{digit}.gif`（base 默认 /mct/，主题目录结构与
+ * count.getloli.com 一致，逐位一张 GIF）。
+ * 计数：复用 twikoo 后端的 `COUNTER_GET` 事件（POST {event, url, title}，
+ * 响应 `{code:0, time, site, data}`；`time` = 当前页访问量、`site` = 站点总
+ * 访问量，读取即自增一次）。
+ *
+ * CLS 防护：`height` 参数在 SSR 阶段就把容器高度写死 —— 即使数字图片
+ * 尚未加载、或 img 实际高度与 height 不同（height × scale 的溢出情况），
+ * 容器高度都恒定不变。img 以 height × scale 渲染，`align` 控制垂直对齐。
+ *
+ * getloli 参数兼容：num（≥0 时显示固定数字，不再请求 API）、
+ * padding（至少显示的位数，左侧补零）、prefix（≥0 时前置其数字位）、
+ * offset（水平偏移）、pixelated（像素化渲染）。
+ */
+interface Props {
+	/** 主题资源基址（以 / 结尾） */
+	base?: string;
+	/** 主题名（/mct/ 下的目录名） */
+	theme?: string;
+	/** 展示哪个计数：site = 站点总访问量；path = 当前页访问量（按 pathname 归一）；url = 按 href */
+	scope?: "site" | "path" | "url";
+	/** ≥0 时显示该固定数字（不再请求计数 API）；-1 = 从云端拉取 */
+	num?: number;
+	/** ≥0 时把该数字的各位前置到计数前（getloli 兼容）；-1 = 不前置 */
+	prefix?: number;
+	/** 容器预留高度（px），防 CLS；img 渲染高度 = height × scale */
+	height?: number;
+	/** 数字渲染缩放（默认 1；img 实际高 = height × scale，可溢出容器） */
+	scale?: number;
+	/** 位在容器内的垂直对齐 */
+	align?: "top" | "center" | "bottom";
+	/** 至少显示的位数（左侧补零）；0 = 自然长度 */
+	padding?: number;
+	/** 水平偏移（px） */
+	offset?: number;
+	/** 像素化渲染（小尺寸放大主题用） */
+	pixelated?: boolean;
+	class?: string;
+	style?: string;
+}
+
+const {
+	base = "/mct/",
+	theme = "moebooru",
+	scope = "site",
+	num = -1,
+	prefix = -1,
+	height,
+	scale = 1,
+	align = "top",
+	padding = 0,
+	offset = 0,
+	pixelated = true,
+	class: className,
+	style,
+} = Astro.props;
+
+const cssAlign =
+	align === "center"
+		? "center"
+		: align === "bottom"
+			? "flex-end"
+			: "flex-start";
+const ssrStyle = [
+	"display:inline-flex",
+	`align-items:${cssAlign}`,
+	height != null ? `height:${Math.round(height)}px` : "",
+	"line-height:0",
+	style ?? "",
+]
+	.filter(Boolean)
+	.join(";");
+
+// 计数 API 端点在 SSR 阶段烘焙进 data-config（客户端无需 import 站点配置，
+// 也避免格式化器误删 astro 内 script 的 import 语句）
+import { twikooOptions } from "./twikoo/config";
+
+const config = JSON.stringify({
+	base,
+	theme,
+	scope,
+	num,
+	prefix,
+	height: height ?? null,
+	scale,
+	align,
+	padding,
+	offset,
+	pixelated: pixelated === true,
+	endpoint: String(twikooOptions.envId ?? "").trim(),
+});
+---
+<div>
+	<div class={className} data-moe-counter data-config={config} style={ssrStyle}></div>
+</div>
+<script>
+	// 计数请求按页面键去重（同页多个同键实例只发一次请求、只自增一次）
+	const pending = new Map<string, Promise<number | null>>();
+
+	interface MoeCounterConfig {
+		base: string;
+		theme: string;
+		scope: "site" | "path" | "url";
+		/** ≥0 = 固定数字；-1 = 云端计数 */
+		num: number;
+		prefix: number;
+		height: number | null;
+		scale: number;
+		align: "top" | "center" | "bottom";
+		/** 至少显示位数（左侧补零） */
+		padding: number;
+		offset: number;
+		pixelated: boolean;
+		endpoint: string;
+	}
+
+	/** 归一 pathname：去尾斜杠（根 / 保留），避免 /about/ 与 /about 计成两键 */
+	function normalizePath(p: string): string {
+		return p === "/" || p === "" ? "/" : p.replace(/\/+$/, "");
+	}
+
+	/** COUNTER_GET 的页面键（写入侧归一，与服务端 normalizeUrl 语义对齐） */
+	function resolveUrl(): string {
+		return normalizePath(window.location.pathname) + window.location.search;
+	}
+
+	/**
+	 * POST twikoo COUNTER_GET；响应 `{code:0, time, site, data}`，
+	 * 按 scope 取 site（站点总量）或 time（当前页访问量），失败返回 null。
+	 */
+	async function fetchCount(endpoint: string, url: string, scope: string): Promise<number | null> {
+		try {
+			const res = await fetch(endpoint, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					event: "COUNTER_GET",
+					url,
+					title: document.title,
+				}),
+			});
+			if (!res.ok) return null;
+			const data: { code?: unknown; time?: unknown; site?: unknown } = await res.json();
+			if (Number(data?.code) !== 0) return null;
+			const raw = scope === "site" ? data?.site : data?.time;
+			const value = Number(raw);
+			return Number.isFinite(value) && value >= 0 ? value : null;
+		} catch {
+			return null;
+		}
+	}
+
+	function render(el: HTMLElement, cfg: MoeCounterConfig, count: number): void {
+		const display = cfg.num >= 0 ? cfg.num : count;
+		const digitChars = String(display).split("");
+		if (cfg.prefix >= 0) {
+			digitChars.unshift(...String(cfg.prefix).split(""));
+		}
+		while (cfg.padding > 0 && digitChars.length < cfg.padding) {
+			digitChars.unshift("0");
+		}
+		const imgHeight = cfg.height != null ? `${Math.round(cfg.height * cfg.scale)}px` : "";
+		const imgStyle = [
+			imgHeight ? `height:${imgHeight}` : "",
+			"width:auto",
+			cfg.offset ? `transform:translateX(${cfg.offset}px)` : "",
+			cfg.pixelated ? "image-rendering:pixelated" : "",
+		]
+			.filter(Boolean)
+			.join(";");
+		el.innerHTML = digitChars
+			.map(
+				(d) =>
+					`<img src="${cfg.base}${cfg.theme}/${d}.gif" alt="" style="${imgStyle}" draggable="false">`,
+			)
+			.join("");
+		el.setAttribute("aria-label", String(display));
+	}
+
+	function init(root: Document | HTMLElement): void {
+		const host = root.querySelectorAll<HTMLElement>("[data-moe-counter]");
+		for (const el of host) {
+			if (el.dataset.moeCounterDone === "1") continue;
+			el.dataset.moeCounterDone = "1";
+			let cfg: MoeCounterConfig;
+			try {
+				cfg = JSON.parse(el.dataset.config ?? "{}") as MoeCounterConfig;
+			} catch {
+				continue;
+			}
+			// num >= 0 = 固定数字：直接渲染，不请求 API、不产生计数自增
+			if (cfg.num >= 0) {
+				render(el, cfg, cfg.num);
+				continue;
+			}
+			const url = resolveUrl();
+			const endpoint = cfg.endpoint;
+			if (!url || !/^https?:\/\//.test(endpoint)) continue;
+			const cacheKey = `${url}|${cfg.scope}`;
+			let task = pending.get(cacheKey);
+			if (!task) {
+				task = fetchCount(endpoint, url, cfg.scope);
+				pending.set(cacheKey, task);
+			}
+			void task.then((count) => {
+				if (count != null) render(el, cfg, count);
+			});
+		}
+	}
+
+	init(document);
+	// Swup 等前端路由换页后补挂新容器
+	document.addEventListener("astro:page-load", () => init(document));
+</script>

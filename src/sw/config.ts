@@ -367,7 +367,7 @@ export const MANIFEST_ONLY_INCLUDE_PREFIX: string[] | null = null;
  * 路径黑名单（前缀）；这些路径始终回源。
  * 默认排除 /http/ —— 错误页自身的请求若被判 404 会造成自指。
  */
-export const MANIFEST_ONLY_EXCLUDE_PREFIX: string[] = ["/http/"];
+export const MANIFEST_ONLY_EXCLUDE_PREFIX: string[] = ["/http/", "/mct/"];
 /** 视为 404 的状态码 */
 export const MANIFEST_ONLY_STATUS = 404;
 /**
