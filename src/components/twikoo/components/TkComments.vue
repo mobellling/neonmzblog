@@ -192,6 +192,28 @@ async function initConfig(): Promise<void> {
   }
 }
 
+/**
+ * 完篇阅读量：与 GET_CONFIG 共用同一条可视门控的 call() 通道
+ * （utils/http.ts 的 fetchText 会等到 #twikoo 进入视口才真正发请求）。
+ * 只自增当前 URL 计数（scope:'url'），不碰站点总量，结果广播给 MoeCounter。
+ */
+async function initViewCount(): Promise<void> {
+  try {
+    const url = getUrl(getAppState().options.path);
+    const res = await call(getAppState().tcb, "COUNTER_GET", {
+      scope: "url",
+      url,
+      title: document.title,
+    });
+    const result = getResponse(res) as { time?: unknown };
+    const time = Number(result?.time);
+    if (!Number.isFinite(time)) return;
+    document.dispatchEvent(new CustomEvent("moecounter:view", { detail: { time, url } }));
+  } catch (e) {
+    logger.warn("加载页面阅读量失败", e);
+  }
+}
+
 /** 首次加载评论（重置到第一页；1.x initComments 对齐） */
 async function initComments(): Promise<void> {
   const version = ++requestVersion.value;
@@ -412,6 +434,7 @@ function onConfigRefresh(): void {
 
 onMounted(() => {
   void initConfig();
+  void initViewCount();
   void initComments();
   // 保存配置后同步刷新配置和评论可见性（1.x app.$on('configUpdated') 等价物）
   busOn(EVENT_CONFIG_UPDATED, onConfigUpdated);

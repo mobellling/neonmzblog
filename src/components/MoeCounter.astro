@@ -4,9 +4,12 @@
  *
  * 资源：`{base}{theme}/{digit}.gif`（base 默认 /mct/，主题目录结构与
  * count.getloli.com 一致，逐位一张 GIF）。
- * 计数：复用 twikoo 后端的 `COUNTER_GET` 事件（POST {event, url, title}，
- * 响应 `{code:0, time, site, data}`；`time` = 当前页访问量、`site` = 站点总
- * 访问量，读取即自增一次）。
+ * 计数：复用 twikoo 后端的 `COUNTER_GET` 事件，两个维度解耦：
+ * - site：本组件初始化时以 `{event:'COUNTER_GET', scope:'site'}` 拉一次；
+ *   Footer 不在 swup 替换范围内，本来就只拉一次（不会因换页自增）。
+ * - path / url：不在本组件请求；由 TkComments 随 Twikoo 公开配置的可视门控
+ *   （评论区进入视口才发）以 `scope:'url'` 自增并广播 `moecounter:view`，
+ *   因此统计的是「读完文章」的阅读量。
  *
  * CLS 防护：`height` 参数在 SSR 阶段就把容器高度写死 —— 即使数字图片
  * 尚未加载、或 img 实际高度与 height 不同（height × scale 的溢出情况），
@@ -115,9 +118,6 @@ const config = JSON.stringify({
 	}
 </style>
 <script>
-	// 计数请求按页面键去重（同页多个同键实例只发一次请求、只自增一次）
-	const pending = new Map<string, Promise<number | null>>();
-
 	interface MoeCounterConfig {
 		base: string;
 		theme: string;
@@ -136,39 +136,69 @@ const config = JSON.stringify({
 		endpoint: string;
 	}
 
-	/** 归一 pathname：去尾斜杠（根 / 保留），避免 /about/ 与 /about 计成两键 */
-	function normalizePath(p: string): string {
-		return p === "/" || p === "" ? "/" : p.replace(/\/+$/, "");
+	interface CounterPayload {
+		code?: unknown;
+		time?: unknown;
+		site?: unknown;
 	}
 
-	/** COUNTER_GET 的页面键（写入侧归一，与服务端 normalizeUrl 语义对齐） */
-	function resolveUrl(): string {
-		return normalizePath(window.location.pathname) + window.location.search;
+	/** 站点总量：整页生命周期只拉一次；swup 软导航只复用，不重新请求 */
+	let siteCount: number | null = null;
+	let siteTask: Promise<number | null> | null = null;
+
+	function readCfg(el: HTMLElement): MoeCounterConfig | null {
+		try {
+			return JSON.parse(el.dataset.config ?? "{}") as MoeCounterConfig;
+		} catch {
+			return null;
+		}
 	}
 
-	/**
-	 * POST twikoo COUNTER_GET；响应 `{code:0, time, site, data}`，
-	 * 按 scope 取 site（站点总量）或 time（当前页访问量），失败返回 null。
-	 */
-	async function fetchCount(endpoint: string, url: string, scope: string): Promise<number | null> {
+	function numberOrNull(value: unknown): number | null {
+		const n = Number(value);
+		return Number.isFinite(n) && n >= 0 ? n : null;
+	}
+
+	async function requestCounter(
+		endpoint: string,
+		payload: Record<string, unknown>,
+	): Promise<CounterPayload | null> {
 		try {
 			const res = await fetch(endpoint, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					event: "COUNTER_GET",
-					url,
-					title: document.title,
-				}),
+				body: JSON.stringify(payload),
 			});
 			if (!res.ok) return null;
-			const data: { code?: unknown; time?: unknown; site?: unknown } = await res.json();
-			if (Number(data?.code) !== 0) return null;
-			const raw = scope === "site" ? data?.site : data?.time;
-			const value = Number(raw);
-			return Number.isFinite(value) && value >= 0 ? value : null;
+			const data = (await res.json()) as CounterPayload;
+			return Number(data?.code) === 0 ? data : null;
 		} catch {
 			return null;
+		}
+	}
+
+	/** 站点计数：scope=site，只自增站点总量（后端 COUNTER_GET 的 scope 参数） */
+	function loadSiteCount(endpoint: string): Promise<number | null> {
+		if (siteCount != null) return Promise.resolve(siteCount);
+		if (siteTask) return siteTask;
+		siteTask = requestCounter(endpoint, { event: "COUNTER_GET", scope: "site" })
+			.then((res) => {
+				siteCount = numberOrNull(res?.site);
+				paintSite(document);
+				return siteCount;
+			})
+			.finally(() => {
+				siteTask = null;
+			});
+		return siteTask;
+	}
+
+	function paintSite(root: Document | HTMLElement): void {
+		if (siteCount == null) return;
+		for (const el of root.querySelectorAll<HTMLElement>("[data-moe-counter]")) {
+			const cfg = readCfg(el);
+			if (!cfg || cfg.num >= 0 || cfg.scope !== "site") continue;
+			render(el, cfg, siteCount);
 		}
 	}
 
@@ -200,37 +230,42 @@ const config = JSON.stringify({
 	}
 
 	function init(root: Document | HTMLElement): void {
-		const host = root.querySelectorAll<HTMLElement>("[data-moe-counter]");
-		for (const el of host) {
+		for (const el of root.querySelectorAll<HTMLElement>("[data-moe-counter]")) {
 			if (el.dataset.moeCounterDone === "1") continue;
+			const cfg = readCfg(el);
+			if (!cfg) continue;
 			el.dataset.moeCounterDone = "1";
-			let cfg: MoeCounterConfig;
-			try {
-				cfg = JSON.parse(el.dataset.config ?? "{}") as MoeCounterConfig;
-			} catch {
-				continue;
-			}
 			// num >= 0 = 固定数字：直接渲染，不请求 API、不产生计数自增
 			if (cfg.num >= 0) {
 				render(el, cfg, cfg.num);
 				continue;
 			}
-			const url = resolveUrl();
-			const endpoint = cfg.endpoint;
-			if (!url || !/^https?:\/\//.test(endpoint)) continue;
-			const cacheKey = `${url}|${cfg.scope}`;
-			let task = pending.get(cacheKey);
-			if (!task) {
-				task = fetchCount(endpoint, url, cfg.scope);
-				pending.set(cacheKey, task);
+			if (cfg.scope === "site") {
+				if (!/^https?:\/\//.test(cfg.endpoint)) continue;
+				if (siteCount != null) {
+					render(el, cfg, siteCount);
+				} else {
+					void loadSiteCount(cfg.endpoint);
+				}
+				continue;
 			}
-			void task.then((count) => {
-				if (count != null) render(el, cfg, count);
-			});
+			// path / url：由 Twikoo 可视门控的 COUNTER_GET 推送，不在此处请求
 		}
 	}
 
+	/** 完篇阅读量：Twikoo 评论区进入视口后由 TkComments 广播 */
+	document.addEventListener("moecounter:view", (event) => {
+		const detail = (event as CustomEvent<{ time?: unknown }>).detail;
+		const count = numberOrNull(detail?.time);
+		if (count == null) return;
+		for (const el of document.querySelectorAll<HTMLElement>("[data-moe-counter]")) {
+			const cfg = readCfg(el);
+			if (!cfg || cfg.num >= 0 || cfg.scope === "site") continue;
+			render(el, cfg, count);
+		}
+	});
+
 	init(document);
-	// Swup 等前端路由换页后补挂新容器
-	document.addEventListener("astro:page-load", () => init(document));
+	// 不监听 swup/astro:page-load：Footer 不在 swup 替换范围内，本来就只 init 一次；
+	// scope 计数是事件驱动的，软导航后出现的新容器由 moecounter:view 直接渲染。
 </script>
