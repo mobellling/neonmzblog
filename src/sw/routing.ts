@@ -289,8 +289,7 @@ export async function resolveRoute(
 		const ext = extMatch ? extMatch[1].toLowerCase() : "";
 		const skipExt = n.skipPathsWithExtension !== false;
 		const allowedExt = n.normalizeExtensions ?? ["html", "htm"];
-		const fileSkip =
-			skipExt && ext !== "" && !allowedExt.includes(ext);
+		const fileSkip = skipExt && ext !== "" && !allowedExt.includes(ext);
 		// 已命中就直接规范化；未命中但 onlyForManifest=false 时也规范化
 		blank.needNormalize =
 			!rootSkip &&
