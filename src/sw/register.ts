@@ -69,6 +69,10 @@ export interface RoutingPatch {
 		onlyForManifest?: boolean;
 		skipIfLangPath?: boolean;
 		skipRoot?: boolean;
+		/** 带扩展名的文件类路径不做目录化归一（/rss.xml 不能变 /rss.xml/） */
+		skipPathsWithExtension?: boolean;
+		/** 仍参与页面归一化的扩展名（默认 html/htm） */
+		normalizeExtensions?: string[];
 	};
 }
 

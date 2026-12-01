@@ -282,9 +282,22 @@ export async function resolveRoute(
 		const rootSkip = n.skipRoot && pathname === "/";
 		const langSkip = n.skipIfLangPath && isLangPath;
 		const manifestOk = !n.onlyForManifest || !!blank.entry;
+		// 文件类路径（/rss.xml、/robots.txt、/favicon.svg…）不能目录化：
+		// 它们虽是导航请求，但补尾斜杠只会得到 404。仅 html/htm 参与页面归一。
+		const lastSeg = pathname.slice(pathname.lastIndexOf("/") + 1);
+		const extMatch = /\.([a-z0-9]+)$/i.exec(lastSeg);
+		const ext = extMatch ? extMatch[1].toLowerCase() : "";
+		const skipExt = n.skipPathsWithExtension !== false;
+		const allowedExt = n.normalizeExtensions ?? ["html", "htm"];
+		const fileSkip =
+			skipExt && ext !== "" && !allowedExt.includes(ext);
 		// 已命中就直接规范化；未命中但 onlyForManifest=false 时也规范化
 		blank.needNormalize =
-			!rootSkip && !langSkip && manifestOk && pathname !== canonical;
+			!rootSkip &&
+			!langSkip &&
+			!fileSkip &&
+			manifestOk &&
+			pathname !== canonical;
 	}
 
 	return blank;

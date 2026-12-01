@@ -335,6 +335,13 @@ export const routing = {
 		skipIfLangPath: true,
 		/** 根路径不做规范化（避免 / ↔ /index.html 来回跳） */
 		skipRoot: true,
+		/**
+		 * 带扩展名的文件类路径（/rss.xml、/robots.txt、/favicon.svg 等）
+		 * 不做目录化归一，否则 /rss.xml 会被改成 /rss.xml/ 导致 404。
+		 */
+		skipPathsWithExtension: true,
+		/** 仍参与页面归一化的扩展名（/about.html → /about/） */
+		normalizeExtensions: ["html", "htm"] as string[],
 	},
 
 	/** 诊断响应头 */
