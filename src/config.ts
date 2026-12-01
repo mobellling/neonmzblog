@@ -170,7 +170,7 @@ export const linksConfig: FriendLink[] = [
 	{
 		name: "Reverier",
 		url: "https://www.woooo.tech/zh-cn/blog/",
-		avatar: "https://www.woooo.tech/favicon.svg",
+		avatar: "https://www.woooo.tech/blog.svg",
 		desc: "Creating Reality with Idealism.",
 	},
 	{
