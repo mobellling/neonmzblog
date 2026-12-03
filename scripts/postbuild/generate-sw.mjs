@@ -13,6 +13,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { LOCKED_RESOURCE_DIRECTORY } from "../../src/utils/locked-asset-format.ts";
 import { lockedManifestPaths } from "../locked-manifest.mjs";
 
 const DIST = process.argv[2] || "dist";
@@ -43,7 +44,8 @@ const lines = files.map((f) => {
 	const cleanPath = `/${f.split(/[\\/]/).join("/")}`;
 	// Locked pages/payloads stay in the manifest so manifestOnly does not 404
 	// them, but SW must never prefetch or cache them.
-	const pragmas = lockedPaths.has(cleanPath) ? ",noprefetch,nocache" : "";
+	const pragmas = lockedPaths.has(cleanPath) || cleanPath.startsWith(LOCKED_RESOURCE_DIRECTORY)
+		? ",noprefetch,nocache" : "";
 	return `${cleanPath} ${hash}${pragmas}`;
 });
 

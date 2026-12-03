@@ -5,6 +5,8 @@
 // CLEAR_LOCAL_POSTS=1 (or --clear-local-posts) makes this repo a pure framework:
 // src/content/posts is emptied before content repos are expected to populate it.
 
+import { rmSync } from "node:fs";
+import { imageOutputsPath } from "./locked-image-outputs.mjs";
 import {
 	clearLockedManifest,
 	discoverLockedPosts,
@@ -12,6 +14,7 @@ import {
 } from "./locked-manifest.mjs";
 
 clearLockedManifest();
+rmSync(imageOutputsPath, { force: true });
 const posts = discoverLockedPosts();
 
 const byUrlSlug = new Map();
@@ -30,6 +33,7 @@ writeLockedManifest(
 		urlSlug: post.urlSlug,
 		algorithm: post.algorithm,
 		password: post.password,
+		file: post.file,
 		page: `/posts/${post.urlSlug}/index.html`,
 		source: `/locked-source/${post.urlSlug}/index.html`,
 		payload: `/locked/${post.urlSlug}.json`,

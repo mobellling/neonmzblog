@@ -20,7 +20,7 @@ const MANIFEST_FILE = resolve(process.cwd(), ".locked-manifest.json");
 export const POSTS_ROOT = resolve(process.cwd(), "src/content/posts");
 const MD_EXTENSIONS = new Set([".md", ".mdx"]);
 
-/** @returns {{slug: string, urlSlug: string, algorithm: string, password: string, page: string, source: string, payload: string}[]} */
+/** @returns {{slug: string, urlSlug: string, algorithm: string, password: string, file: string, page: string, source: string, payload: string}[]} */
 export function readLockedManifest() {
 	if (!existsSync(MANIFEST_FILE)) return [];
 	try {
@@ -31,7 +31,7 @@ export function readLockedManifest() {
 	}
 }
 
-/** @param {{slug: string, urlSlug: string, algorithm: string, password: string, page: string, source: string, payload: string}[]} entries */
+/** @param {{slug: string, urlSlug: string, algorithm: string, password: string, file: string, page: string, source: string, payload: string}[]} entries */
 export function writeLockedManifest(entries) {
 	writeFileSync(MANIFEST_FILE, `${JSON.stringify(entries, null, 2)}\n`);
 }
@@ -81,7 +81,7 @@ export function hashLockedSlug(slug) {
 /**
  * Minimal frontmatter scan used by prebuild and astro.config (sitemap filter).
  * Full validation still happens through the Astro content collection schema.
- * @returns {{slug: string, urlSlug: string, algorithm: string, password: string, draft: boolean}[]}
+ * @returns {{slug: string, urlSlug: string, algorithm: string, password: string, draft: boolean, file: string}[]}
  */
 export function discoverLockedPosts() {
 	const posts = [];
@@ -114,6 +114,7 @@ export function discoverLockedPosts() {
 			urlSlug: hashLockedSlug(id),
 			algorithm,
 			password,
+			file: relative(POSTS_ROOT, file).replace(/\\/g, "/"),
 			draft,
 		});
 	}

@@ -9,6 +9,7 @@
  *   postbuild 再生成 dist/_hash 清单。
  * ========================================================================== */
 
+import { LOCKED_RESOURCE_ROUTE } from "../utils/locked-asset-format";
 import {
 	CACHE_NAME,
 	CLAIM_ON_ACTIVATE,
@@ -33,6 +34,7 @@ import { handleManifestMiss, handleSameOrigin } from "./handlers";
 import { ensureHeaderRules } from "./headers";
 import { currentLang, prefetchErrorPages } from "./lang";
 import { fillMissing, onManifestChange, sync, warmMemory } from "./manifest";
+import { serveLockedAsset } from "./locked-assets";
 import { onMessage } from "./messages";
 import { priorityOf } from "./net";
 import { handleRouting } from "./routing";
@@ -122,9 +124,12 @@ sw.addEventListener("activate", (event) => {
 
 sw.addEventListener("fetch", (event) => {
 	const req = event.request;
-	if (req.method !== "GET") return;
-
 	const url = new URL(req.url);
+	if (url.origin === ORIGIN && url.pathname.startsWith(LOCKED_RESOURCE_ROUTE)) {
+		if (req.method === "GET" || req.method === "HEAD") event.respondWith(serveLockedAsset(event, url));
+		return;
+	}
+	if (req.method !== "GET") return;
 	if (!/^https?:$/.test(url.protocol)) return;
 	const pathname = url.pathname;
 	if (pathname === MANIFEST_PATH) return; // 清单本身不走缓存策略
@@ -189,6 +194,10 @@ sw.addEventListener("fetch", (event) => {
 /* ============================ message ============================ */
 
 sw.addEventListener("message", (event) => {
+	if (event.data?.type === "locked-resource-ping") {
+		event.ports[0]?.postMessage(true);
+		return;
+	}
 	onMessage(event);
 });
 

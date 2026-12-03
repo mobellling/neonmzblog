@@ -1,4 +1,6 @@
 /** Browser-side decryptor for Astro-prebuilt encrypted articles. */
+import type { LockedDocument } from "./locked-asset-format";
+import { openLockedDocument } from "./locked-assets";
 
 export const LOCKED_DECRYPT_ERROR: string = "LOCKED_DECRYPT_FAILED";
 
@@ -74,7 +76,7 @@ export async function decryptText(
 	payload: LockedPayload,
 	password: string,
 ): Promise<string> {
-	if (!payload || payload.v !== LOCKED_PAYLOAD_VERSION) {
+	if (!payload || (payload.v !== LOCKED_PAYLOAD_VERSION && payload.v !== 2)) {
 		throw new Error(LOCKED_DECRYPT_ERROR);
 	}
 	const algorithm = (payload.algorithm || "").trim().toLowerCase();
@@ -91,6 +93,7 @@ export async function decryptText(
 		10_000,
 		Math.min(payload.kdf.iterations, 1_000_000),
 	);
+	let html: string;
 	try {
 		const salt = fromBase64(payload.kdf.salt);
 		const iv = fromBase64(payload.iv);
@@ -100,8 +103,9 @@ export async function decryptText(
 			key,
 			arrayBuffer(fromBase64(payload.ciphertext)),
 		);
-		return decoder.decode(plain);
+		html = decoder.decode(plain);
 	} catch {
 		throw new Error(LOCKED_DECRYPT_ERROR);
 	}
+	return payload.v === 2 ? openLockedDocument(JSON.parse(html) as LockedDocument) : html;
 }

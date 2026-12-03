@@ -19,6 +19,7 @@ import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { lockedImageOutputs } from "./scripts/locked-image-outputs.mjs";
 import { discoverLockedSlugs } from "./scripts/locked-manifest.mjs";
 import { expressiveCodeConfig } from "./src/config.ts";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
@@ -140,6 +141,7 @@ export default defineConfig({
 			},
 		}),
 		vue(),
+		lockedImageOutputs(site),
 	],
 	markdown: {
 		remarkPlugins: [

@@ -1,6 +1,6 @@
 // scripts/postbuild/encrypt-locked.mjs
 // Astro prebuilds each locked article as a full HTML page at
-// /_locked-source/<hash>/index.html. This step encrypts that HTML into
+// /locked-source/<hash>/index.html. This step encrypts that HTML into
 // /locked/<hash>.json, then deletes the temporary source page. The public
 // /posts/<hash>/ page is the generic lock shell Astro already generated.
 //
@@ -10,12 +10,12 @@
 import {
 	existsSync,
 	mkdirSync,
-	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readLockedManifest } from "../locked-manifest.mjs";
+import { prepareLockedAssets } from "./locked-assets.mjs";
 
 const DIST = resolve(process.argv[2] || "dist");
 const ITERATIONS = 250_000;
@@ -39,7 +39,7 @@ function arrayBuffer(bytes) {
 	);
 }
 
-async function encrypt(html, password) {
+async function encrypt(html, password, version) {
 	const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT_BYTES));
 	const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
 	const material = await globalThis.crypto.subtle.importKey(
@@ -67,7 +67,7 @@ async function encrypt(html, password) {
 		arrayBuffer(encoder.encode(html)),
 	);
 	return {
-		v: 1,
+		v: version,
 		algorithm: "aes-256-gcm",
 		kdf: {
 			name: "PBKDF2",
@@ -81,6 +81,11 @@ async function encrypt(html, password) {
 }
 
 const entries = readLockedManifest();
+const sourceRoot = join(DIST, "locked-source");
+if (!entries.length && existsSync(sourceRoot)) {
+	throw new Error("[encrypt-locked] temporary pages exist without a locked manifest");
+}
+const { pages, prune } = await prepareLockedAssets(DIST, entries);
 for (const entry of entries) {
 	const source = join(DIST, entry.source.replace(/^\/+/, ""));
 	const shell = join(DIST, entry.page.replace(/^\/+/, ""));
@@ -96,8 +101,11 @@ for (const entry of entries) {
 		throw new Error(`[encrypt-locked] no password for ${entry.slug}`);
 	}
 
-	const html = readFileSync(source, "utf8");
-	const payload = await encrypt(html, entry.password);
+	const page = pages.get(entry.urlSlug);
+	const html = page.html;
+	const payload = page.assets.length
+		? await encrypt(JSON.stringify({ html, assets: page.assets }), entry.password, 2)
+		: await encrypt(html, entry.password, 1);
 	const payloadPath = join(DIST, entry.payload.replace(/^\/+/, ""));
 	mkdirSync(dirname(payloadPath), { recursive: true });
 	writeFileSync(payloadPath, JSON.stringify(payload));
@@ -108,7 +116,7 @@ for (const entry of entries) {
 	);
 }
 
-const sourceRoot = join(DIST, "locked-source");
+await prune();
 if (existsSync(sourceRoot))
 	rmSync(sourceRoot, { recursive: true, force: true });
 console.log(`[encrypt-locked] processed ${entries.length} article(s)`);

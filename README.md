@@ -133,6 +133,8 @@ To trigger a rebuild from a content repo, copy [`scripts/ci/notify-content-consu
 
 The SW manifest marks locked page/payload URLs with `noprefetch,nocache`: they stay in the manifest so `manifestOnly` does not turn them into 404s, but SW never prefetches or caches them.
 
+Upload private images, attachments, and media alongside the locked Markdown file and reference them by relative path. The build encrypts resources used only by locked posts. Files in `public/` and resources used by public pages remain publicly accessible. Locked audio and video play and seek over authenticated chunks using the site's Service Worker on HTTPS or localhost. Use a browser-supported audio or video file rather than a streaming playlist.
+
 Locked-article support is based on PR #29 by [Mobell](https://github.com/mobellling/neonmzblog), adapted to this repo's hashed-URL + Astro-prebuilt encryption pipeline.
 
 ## 🧩 Markdown Extended Syntax

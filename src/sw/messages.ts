@@ -2,6 +2,7 @@
 /* ========================================================================== * messages.ts —— postMessage 接口 + 强制刷新
  * ========================================================================== */
 
+import { LOCKED_RESOURCE_DIRECTORY, LOCKED_RESOURCE_ROUTE } from "../utils/locked-asset-format";
 import {
 	CACHE_NAME,
 	MATCH_IGNORE_VARY,
@@ -117,6 +118,14 @@ export async function forceRefresh(
 					cached: false,
 					inManifest: false,
 					reason: "unsupported protocol",
+				});
+				return;
+			}
+			if (u.origin === sw.location.origin &&
+				(u.pathname.startsWith(LOCKED_RESOURCE_DIRECTORY) || u.pathname.startsWith(LOCKED_RESOURCE_ROUTE))) {
+				results.push({
+					url: u.href, ok: false, status: 0, opaque: false, cached: false,
+					inManifest: !!manifest[manifestPathOf(u.href)], reason: "locked resource",
 				});
 				return;
 			}
