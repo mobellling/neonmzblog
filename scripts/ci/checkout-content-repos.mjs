@@ -22,14 +22,7 @@
 // scripts see the final content tree.
 
 import { execFileSync } from "node:child_process";
-import {
-	cpSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	rmSync,
-	statSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 const ROOT = resolve(process.cwd());
@@ -103,11 +96,15 @@ function cloneUrl(repository, token) {
 function listFiles(dir) {
 	if (!existsSync(dir)) return [];
 	const out = [];
-	for (const name of readdirSync(dir)) {
-		if (name === ".git") continue;
-		const full = join(dir, name);
-		if (statSync(full).isDirectory()) out.push(...listFiles(full));
-		else if (name !== ".gitkeep")
+	// withFileTypes + isSymbolicLink: never follow links, so a content repo
+	// cannot make us walk outside the cloned tree (which would later ENOENT).
+	for (const dirent of readdirSync(dir, { withFileTypes: true })) {
+		if (dirent.name === ".git") continue;
+		const full = join(dir, dirent.name);
+		if (dirent.isSymbolicLink()) {
+			console.warn(`[content-repos] skipping symlink: ${full}`);
+		} else if (dirent.isDirectory()) out.push(...listFiles(full));
+		else if (dirent.name !== ".gitkeep")
 			out.push(relative(dir, full).replace(/\\/g, "/"));
 	}
 	return out;
