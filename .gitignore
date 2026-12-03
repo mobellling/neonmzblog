@@ -40,3 +40,13 @@ build
 
 # 本地调试工具（不进仓库）
 scripts/dev/
+
+# 文章正文由内容仓库提供；本仓库只做框架
+/src/content/posts/*
+!/src/content/posts/.gitkeep
+
+# 构建期生成的加密 URL 清单（供 _hash 打 pragma）
+.locked-manifest.json
+
+# CI checkout 的临时内容仓库
+.content-repos/

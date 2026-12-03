@@ -136,6 +136,16 @@ export const en: Translation = {
 	[Key.postCount]: "post",
 	[Key.postsCount]: "posts",
 
+	[Key.lockedTitle]: "Locked article",
+	[Key.lockedDescription]:
+		"This article is encrypted. Enter the password to read it.",
+	[Key.lockedPassword]: "Password",
+	[Key.lockedUnlock]: "Unlock",
+	[Key.lockedUnlocking]: "Unlocking...",
+	[Key.lockedWrongPassword]: "Incorrect password or corrupted content.",
+	[Key.lockedLoadFailed]: "Failed to load the encrypted article.",
+	[Key.lockedUnsupported]: "Unsupported encryption algorithm.",
+
 	[Key.themeColor]: "Theme Color",
 
 	[Key.lightMode]: "Light",

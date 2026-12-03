@@ -136,6 +136,16 @@ export const ko: Translation = {
 	[Key.postCount]: "게시물",
 	[Key.postsCount]: "게시물",
 
+	[Key.lockedTitle]: "잠긴 글",
+	[Key.lockedDescription]:
+		"이 글은 암호화되어 있습니다. 읽으려면 비밀번호를 입력하세요.",
+	[Key.lockedPassword]: "비밀번호",
+	[Key.lockedUnlock]: "잠금 해제",
+	[Key.lockedUnlocking]: "해제 중…",
+	[Key.lockedWrongPassword]: "비밀번호가 틀렸거나 내용이 손상되었습니다.",
+	[Key.lockedLoadFailed]: "암호화된 글을 불러오지 못했습니다.",
+	[Key.lockedUnsupported]: "지원되지 않는 암호화 알고리즘입니다.",
+
 	[Key.themeColor]: "테마 색상",
 
 	[Key.lightMode]: "밝은 모드",

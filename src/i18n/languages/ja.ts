@@ -138,6 +138,16 @@ export const ja: Translation = {
 	[Key.postCount]: "件の投稿",
 	[Key.postsCount]: "件の投稿",
 
+	[Key.lockedTitle]: "暗号化された記事",
+	[Key.lockedDescription]:
+		"この記事は暗号化されています。読むにはパスワードを入力してください。",
+	[Key.lockedPassword]: "パスワード",
+	[Key.lockedUnlock]: "ロックを解除",
+	[Key.lockedUnlocking]: "解除中…",
+	[Key.lockedWrongPassword]: "パスワードが違うか、内容が破損しています。",
+	[Key.lockedLoadFailed]: "暗号化された記事の読み込みに失敗しました。",
+	[Key.lockedUnsupported]: "暗号化アルゴリズムがサポートされていません。",
+
 	[Key.themeColor]: "テーマカラー",
 
 	[Key.lightMode]: "ライト",

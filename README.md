@@ -85,6 +85,56 @@ lang: jp      # Set only if the post's language differs from the site's language
 ---
 ```
 
+## 🔒 Encrypted posts & external content repos
+
+Content repos (public or private) are all checked out into the same `src/content/posts` directory — a private repo can contain both public and encrypted articles. Encrypted posts are selected by frontmatter, not by directory. They are prebuilt by Astro, encrypted with AES-256-GCM (PBKDF2-SHA-256, 250k iterations), and decrypted in the browser. The decrypted HTML is injected through a Swup hook after navigating to `?unlock=1`; no markdown library ships to the client.
+
+Locked URLs use a hash of the real slug (`sha256(slug)[0:16]`), and the plaintext title, description, tags, dates and body only exist inside the encrypted payload. Locked posts are excluded from listings, RSS, sitemap, Pagefind and SW prefetch/cache.
+
+Frontmatter for an encrypted post:
+
+```yaml
+---
+title: Secret title
+published: 2026-12-03
+description: Secret description
+tags: [Secret]
+category: Private
+algorithm: aes-256-gcm   # required; "none" is for normal posts
+password: my-password    # plaintext only in the private repo
+---
+```
+
+Configure content repositories with the `CONTENT_REPOS` secret (JSON array). Each repo may be public or private; token is only required for private repos. Checkout happens **before** `astro build`, so Pagefind and all postbuild steps (`encrypt-locked`, `copy-404`, `merge-ec`, `_hash` generation) see the final site.
+
+```json
+[
+  {
+    "repository": "owner/private-posts",
+    "token": "ghp_...",
+    "target": "src/content/posts",
+    "source": "posts",
+    "ref": "main",
+    "mode": "merge"
+  },
+  {
+    "repository": "owner/public-posts",
+    "target": "src/content/posts",
+    "mode": "replace"
+  }
+]
+```
+
+`mode: replace` clears the target directory first; `mode: merge` (default) overlays files. Duplicate relative paths across repos are a hard error, never silently overwritten. Legacy `LOCKED_POSTS_REPO` + `LOCKED_POSTS_TOKEN` still work as a single repo merged into `src/content/posts`. If no secrets are configured, the checkout step is skipped.
+
+Set `CLEAR_LOCAL_POSTS=1` (or pass `--clear-local-posts`) to the prebuild step to empty this repo's local `src/content/posts` and turn the framework repo into a pure shell; the directory is git-ignored except for `.gitkeep`.
+
+To trigger a rebuild from a content repo, copy [`scripts/ci/notify-content-consumers.yml`](scripts/ci/notify-content-consumers.yml) into that repo's `.github/workflows/`. Set `PUBLIC_REPO` (or `PUBLIC_REPOS` as a JSON array of `owner/repo`) and `PUBLIC_REPO_TOKEN`. When those secrets are absent, the notification step is skipped. The public workflow listens for `locked-posts-update` and `content-update` events.
+
+The SW manifest marks locked page/payload URLs with `noprefetch,nocache`: they stay in the manifest so `manifestOnly` does not turn them into 404s, but SW never prefetches or caches them.
+
+Locked-article support is based on PR #29 by [Mobell](https://github.com/mobellling/neonmzblog), adapted to this repo's hashed-URL + Astro-prebuilt encryption pipeline.
+
 ## 🧩 Markdown Extended Syntax
 
 In addition to Astro's default support for [GitHub Flavored Markdown](https://github.github.com/gfm/), several extra Markdown features are included:

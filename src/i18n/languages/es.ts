@@ -139,6 +139,16 @@ export const es: Translation = {
 	[Key.postCount]: "publicación",
 	[Key.postsCount]: "publicaciones",
 
+	[Key.lockedTitle]: "Artículo bloqueado",
+	[Key.lockedDescription]:
+		"Este artículo está cifrado. Introduce la contraseña para leerlo.",
+	[Key.lockedPassword]: "Contraseña",
+	[Key.lockedUnlock]: "Desbloquear",
+	[Key.lockedUnlocking]: "Desbloqueando…",
+	[Key.lockedWrongPassword]: "Contraseña incorrecta o contenido dañado.",
+	[Key.lockedLoadFailed]: "No se pudo cargar el artículo cifrado.",
+	[Key.lockedUnsupported]: "Algoritmo de cifrado no compatible.",
+
 	[Key.themeColor]: "Color del tema",
 
 	[Key.lightMode]: "Claro",

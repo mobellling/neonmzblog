@@ -136,6 +136,15 @@ export const vi: Translation = {
 	[Key.postCount]: "bài viết",
 	[Key.postsCount]: "bài viết",
 
+	[Key.lockedTitle]: "Bài viết bị khóa",
+	[Key.lockedDescription]: "Bài viết này được mã hóa. Nhập mật khẩu để đọc.",
+	[Key.lockedPassword]: "Mật khẩu",
+	[Key.lockedUnlock]: "Mở khóa",
+	[Key.lockedUnlocking]: "Đang mở…",
+	[Key.lockedWrongPassword]: "Sai mật khẩu hoặc nội dung bị hỏng.",
+	[Key.lockedLoadFailed]: "Không tải được bài viết đã mã hóa.",
+	[Key.lockedUnsupported]: "Thuật toán mã hóa không được hỗ trợ.",
+
 	[Key.themeColor]: "Màu giao diện",
 
 	[Key.lightMode]: "Sáng",

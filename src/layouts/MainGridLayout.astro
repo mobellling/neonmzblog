@@ -23,6 +23,7 @@ interface Props {
 	setOGTypeArticle?: boolean;
 	headings?: MarkdownHeading[];
 	languages?: string[];
+	canonicalUrl?: string;
 }
 
 const {
@@ -33,6 +34,7 @@ const {
 	setOGTypeArticle,
 	headings = [],
 	languages = [],
+	canonicalUrl,
 } = Astro.props;
 const hasBannerCredit =
 	siteConfig.banner.enable && siteConfig.banner.credit.enable;
@@ -43,7 +45,7 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} canonicalUrl={canonicalUrl}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>

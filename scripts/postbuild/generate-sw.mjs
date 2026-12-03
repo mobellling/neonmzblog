@@ -8,15 +8,22 @@
 // 未在清单里登记的同源请求由 SW 直接判 404（manifestOnly），不再回源。
 // sw.js 与 _hash 自身不写入清单：前者由浏览器按字节比较管理更新，后者是清单本体。
 
-import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { lockedManifestPaths } from "../locked-manifest.mjs";
 
 const DIST = process.argv[2] || "dist";
+const lockedPaths = lockedManifestPaths();
 
 await build({
-	configFile: new URL("../../vite.sw.config.ts", import.meta.url).pathname,
+	// fileURLToPath is safer than .pathname on Windows paths
+	// (PR #29 by Mobell / mobellling/neonmzblog)
+	configFile: fileURLToPath(
+		new URL("../../vite.sw.config.ts", import.meta.url),
+	),
 	logLevel: "warn",
 	build: {
 		outDir: DIST,
@@ -34,7 +41,10 @@ const lines = files.map((f) => {
 	const buf = readFileSync(join(DIST, f));
 	const hash = createHash("md5").update(buf).digest("hex").slice(0, 8);
 	const cleanPath = `/${f.split(/[\\/]/).join("/")}`;
-	return `${cleanPath} ${hash}`;
+	// Locked pages/payloads stay in the manifest so manifestOnly does not 404
+	// them, but SW must never prefetch or cache them.
+	const pragmas = lockedPaths.has(cleanPath) ? ",noprefetch,nocache" : "";
+	return `${cleanPath} ${hash}${pragmas}`;
 });
 
 writeFileSync(join(DIST, "_hash"), lines.join("\n"));

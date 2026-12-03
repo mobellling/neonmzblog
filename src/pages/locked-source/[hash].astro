@@ -1,0 +1,22 @@
+---
+// Temporary build output: Astro renders the full article here, then the
+// postbuild encrypt-locked.mjs step encrypts this HTML and deletes the page.
+import PostArticle from "@components/PostArticle.astro";
+import { getLockedPosts, hashedSlug } from "@utils/locked-posts";
+
+export async function getStaticPaths() {
+	const posts = await getLockedPosts();
+	return posts.map((entry) => ({
+		params: { hash: hashedSlug(entry.id) },
+		props: { entry },
+	}));
+}
+
+const { entry } = Astro.props;
+const hash = Astro.params.hash as string;
+// The temporary page lives under /locked-source/, but the encrypted payload
+// must carry the public URL (og:url, License link, etc.).
+const canonicalUrl = new URL(`/posts/${hash}/`, Astro.url).toString();
+---
+
+<PostArticle entry={entry} canonicalUrl={canonicalUrl} />

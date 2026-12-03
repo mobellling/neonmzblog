@@ -136,6 +136,16 @@ export const id: Translation = {
 	[Key.postCount]: "postingan",
 	[Key.postsCount]: "postingan",
 
+	[Key.lockedTitle]: "Artikel terkunci",
+	[Key.lockedDescription]:
+		"Artikel ini dienkripsi. Masukkan kata sandi untuk membacanya.",
+	[Key.lockedPassword]: "Kata sandi",
+	[Key.lockedUnlock]: "Buka kunci",
+	[Key.lockedUnlocking]: "Membuka…",
+	[Key.lockedWrongPassword]: "Kata sandi salah atau konten rusak.",
+	[Key.lockedLoadFailed]: "Gagal memuat artikel terenkripsi.",
+	[Key.lockedUnsupported]: "Algoritma enkripsi tidak didukung.",
+
 	[Key.themeColor]: "Warna Tema",
 
 	[Key.lightMode]: "Terang",

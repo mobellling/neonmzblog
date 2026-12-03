@@ -1,0 +1,51 @@
+# Copy this file to the CONTENT repo's .github/workflows/ directory.
+# Triggers a rebuild in one or more public/blog repos after a push.
+# If the notification secrets are not configured, the step is skipped.
+
+name: Notify content consumers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      # JSON array of "owner/repo" strings, or a single repo below.
+      PUBLIC_REPOS: ${{ secrets.PUBLIC_REPOS }}
+      PUBLIC_REPO: ${{ secrets.PUBLIC_REPO }}
+      # Token with repository_dispatch permission on the public repo(s).
+      PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+      EVENT_TYPE: ${{ vars.EVENT_TYPE || 'locked-posts-update' }}
+    steps:
+      - name: Dispatch rebuild
+        if: (env.PUBLIC_REPOS != '' || env.PUBLIC_REPO != '') && env.PUBLIC_REPO_TOKEN != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          script: |
+            const raw = process.env.PUBLIC_REPOS || '';
+            let repos = [];
+            if (raw.trim()) {
+              const parsed = JSON.parse(raw);
+              if (!Array.isArray(parsed)) throw new Error('PUBLIC_REPOS must be a JSON array');
+              repos = parsed.map(String);
+            } else if (process.env.PUBLIC_REPO) {
+              repos = [process.env.PUBLIC_REPO];
+            }
+            for (const full of repos) {
+              const [owner, repo] = full.split('/');
+              if (!owner || !repo) throw new Error(`Invalid repo: ${full}`);
+              await github.rest.repos.createDispatchEvent({
+                owner,
+                repo,
+                event_type: process.env.EVENT_TYPE || 'locked-posts-update',
+                client_payload: {
+                  source: context.repo.owner + '/' + context.repo.repo,
+                  sha: context.sha,
+                },
+              });
+              core.info(`dispatched ${full}`);
+            }

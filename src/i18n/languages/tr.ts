@@ -136,6 +136,15 @@ export const tr: Translation = {
 	[Key.postCount]: "gönderi",
 	[Key.postsCount]: "gönderiler",
 
+	[Key.lockedTitle]: "Kilitli yazı",
+	[Key.lockedDescription]: "Bu yazı şifrelendi. Okumak için parolayı girin.",
+	[Key.lockedPassword]: "Parola",
+	[Key.lockedUnlock]: "Kilidi aç",
+	[Key.lockedUnlocking]: "Açılıyor…",
+	[Key.lockedWrongPassword]: "Parola yanlış veya içerik bozuk.",
+	[Key.lockedLoadFailed]: "Şifreli yazı yüklenemedi.",
+	[Key.lockedUnsupported]: "Şifreleme algoritması desteklenmiyor.",
+
 	[Key.themeColor]: "Tema Rengi",
 
 	[Key.lightMode]: "Aydınlık",

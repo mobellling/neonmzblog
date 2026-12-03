@@ -135,6 +135,15 @@ export const th: Translation = {
 	[Key.postCount]: "โพสต์",
 	[Key.postsCount]: "โพสต์",
 
+	[Key.lockedTitle]: "บทความที่ถูกล็อก",
+	[Key.lockedDescription]: "บทความนี้ถูกเข้ารหัส กรอกรหัสผ่านเพื่ออ่าน",
+	[Key.lockedPassword]: "รหัสผ่าน",
+	[Key.lockedUnlock]: "ปลดล็อก",
+	[Key.lockedUnlocking]: "กำลังปลดล็อก…",
+	[Key.lockedWrongPassword]: "รหัสผ่านไม่ถูกต้องหรือเนื้อหาเสียหาย",
+	[Key.lockedLoadFailed]: "ไม่สามารถโหลดบทความที่เข้ารหัสได้",
+	[Key.lockedUnsupported]: "ไม่รองรับอัลกอริทึมการเข้ารหัสนี้",
+
 	[Key.themeColor]: "สีของธีม",
 
 	[Key.lightMode]: "สว่าง",

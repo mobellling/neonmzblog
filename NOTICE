@@ -6,6 +6,12 @@ Source location: src/components/twikoo/
 
 ==============================================
 
+Locked/encrypted articles feature is based on PR #29 by Mobell
+(https://github.com/mobellling/neonmzblog), adapted to the hashed-URL and
+Astro-prebuilt encryption pipeline used in this repository.
+
+==============================================
+
 MIT License
 
 Copyright (c) 2020-present iMaeGoo

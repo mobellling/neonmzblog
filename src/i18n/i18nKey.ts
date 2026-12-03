@@ -130,6 +130,15 @@ enum I18nKey {
 	postCount = "postCount",
 	postsCount = "postsCount",
 
+	lockedTitle = "lockedTitle",
+	lockedDescription = "lockedDescription",
+	lockedPassword = "lockedPassword",
+	lockedUnlock = "lockedUnlock",
+	lockedUnlocking = "lockedUnlocking",
+	lockedWrongPassword = "lockedWrongPassword",
+	lockedLoadFailed = "lockedLoadFailed",
+	lockedUnsupported = "lockedUnsupported",
+
 	themeColor = "themeColor",
 
 	lightMode = "lightMode",

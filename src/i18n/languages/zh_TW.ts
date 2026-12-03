@@ -134,6 +134,15 @@ export const zh_TW: Translation = {
 	[Key.postCount]: "篇文章",
 	[Key.postsCount]: "篇文章",
 
+	[Key.lockedTitle]: "加密文章",
+	[Key.lockedDescription]: "本文已加密，請輸入密碼後閱讀。",
+	[Key.lockedPassword]: "密碼",
+	[Key.lockedUnlock]: "解鎖",
+	[Key.lockedUnlocking]: "解鎖中…",
+	[Key.lockedWrongPassword]: "密碼錯誤或內容已損毀。",
+	[Key.lockedLoadFailed]: "載入加密文章失敗。",
+	[Key.lockedUnsupported]: "不支援的加密算法。",
+
 	[Key.themeColor]: "主題色",
 
 	[Key.lightMode]: "亮色",

@@ -18,6 +18,10 @@ type PostData = {
 	tags: string[];
 	category: string | null;
 	lang: string;
+	/** "none" for regular posts; locked posts use an encryption algorithm id. */
+	algorithm: string;
+	/** Plaintext only in the private repo; never rendered into the public site. */
+	password?: string;
 	/* For internal use */
 	prevTitle: string;
 	prevSlug: string;
@@ -45,6 +49,8 @@ const postsSchema = z.object({
 	tags: z.array(z.string()).optional().default([]),
 	category: z.string().optional().nullable().default(""),
 	lang: z.string().optional().default(""),
+	algorithm: z.string().optional().default("none"),
+	password: z.string().optional(),
 
 	/* For internal use */
 	prevTitle: z.string().default(""),

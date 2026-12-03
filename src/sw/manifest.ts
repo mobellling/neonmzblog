@@ -59,6 +59,7 @@ import {
 
 export const EMPTY_PRAGMAS: Pragmas = {
 	nocache: false,
+	noprefetch: false,
 	permanent: false,
 	ttl: null,
 	status: null,
@@ -80,6 +81,10 @@ function parsePragmas(parts: string[]): Pragmas {
 		switch (key) {
 			case "nocache":
 				p.nocache = true;
+				break;
+			case "noprefetch":
+			case "no-prefetch":
+				p.noprefetch = true;
 				break;
 			case "permanent":
 				p.permanent = true;
@@ -132,6 +137,7 @@ export function serializeManifest(m: Manifest): string {
 		const e = m[k];
 		const bits = [e.hash];
 		if (e.pragmas.nocache) bits.push("nocache");
+		if (e.pragmas.noprefetch) bits.push("noprefetch");
 		if (e.pragmas.permanent) bits.push("permanent");
 		if (e.pragmas.ttl != null) bits.push(`ttl=${e.pragmas.ttl}`);
 		if (e.pragmas.status != null) bits.push(`status=${e.pragmas.status}`);
@@ -384,7 +390,7 @@ export async function downloadIntoCache(
 							return;
 						}
 						const e = entryFor(key);
-						if (e && e.pragmas.nocache) return;
+						if (e && (e.pragmas.nocache || e.pragmas.noprefetch)) return;
 						const bust = opts.bustKeys ? opts.bustKeys.has(key) : false;
 						const res = await fetchWithTimeout(url, NETWORK_TIMEOUT_MS, {
 							cache: bust ? "reload" : cacheModeFor("normal"),
@@ -486,7 +492,7 @@ export async function doSync({
 	for (const k of Object.keys(remote)) next[k] = remote[k];
 
 	const changed = Array.from(changedSet).filter(
-		(k) => !remote[k].pragmas.nocache,
+		(k) => !remote[k].pragmas.nocache && !remote[k].pragmas.noprefetch,
 	);
 	// hash 已变的项必须重新下载，清掉旧的「已下载」记账
 	clearSatisfied(changed);
@@ -622,7 +628,11 @@ export async function fillMissing(): Promise<{ filled: string[] }> {
 	const m = await loadStoredManifest();
 	const cached = await cachedKeySet();
 	const missing = Object.keys(m).filter(
-		(k) => !cached.has(absUrl(k)) && !isSatisfied(k),
+		(k) =>
+			!m[k].pragmas.nocache &&
+			!m[k].pragmas.noprefetch &&
+			!cached.has(absUrl(k)) &&
+			!isSatisfied(k),
 	);
 	if (!missing.length) return { filled: [] };
 	const filled = await downloadIntoCache(missing.map(absUrl), P.IDLE);
@@ -641,6 +651,7 @@ export async function warmMemory(): Promise<{ warmed: number; bytes: number }> {
 	let sinceYield = 0;
 	for (const path of Object.keys(m)) {
 		if (bytes > MEMORY_WARM_MAX_BYTES) break;
+		if (m[path].pragmas.noprefetch || m[path].pragmas.nocache) continue;
 		if (!/\.(html?|js|mjs|css)$/i.test(path)) continue;
 		if (
 			PRECACHE_WARM_PATHS &&

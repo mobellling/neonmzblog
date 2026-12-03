@@ -31,6 +31,11 @@ export const isBackground = (p: number): boolean => p >= P.LOW;
 export interface Pragmas {
 	/** 永不写入缓存，每次走网络 */
 	nocache: boolean;
+	/**
+	 * 清单里登记但不预下载 / 不入缓存预热。
+	 * 用于加密文章页与加密载荷：manifestOnly 仍能识别 URL，SW 不会主动缓存。
+	 */
+	noprefetch: boolean;
 	/** 内容哈希资源，永不失效、不参与后台再校验 */
 	permanent: boolean;
 	/** 存活秒数；过期后 stale-while-revalidate */

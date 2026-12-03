@@ -27,10 +27,19 @@ export async function getStatusPages(): Promise<CollectionEntry<"http">[]> {
 }
 
 // // Retrieve posts and sort them by publication date
+// Naming aligned with PR #29 (Mobell / mobellling/neonmzblog):
+// locked posts are simply the negated public filter.
+function isPublicPost({
+	data,
+}: Pick<CollectionEntry<"posts">, "data">): boolean {
+	// Encrypted posts live in the same collection; never expose them through
+	// listings, prev/next, tags or categories.
+	const unlocked = !data.algorithm || data.algorithm.toLowerCase() === "none";
+	return (import.meta.env.PROD ? data.draft !== true : true) && unlocked;
+}
+
 async function getRawSortedPosts() {
-	const allBlogPosts = await getCollection("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getCollection("posts", isPublicPost);
 
 	const sorted = allBlogPosts.sort((a, b) => {
 		const dateA = new Date(a.data.published);
@@ -80,9 +89,7 @@ export type Tag = {
 };
 
 export async function getTagList(): Promise<Tag[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getCollection("posts", isPublicPost);
 
 	const countMap: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { tags: string[] } }) => {
@@ -108,9 +115,7 @@ export type Category = {
 };
 
 export async function getCategoryList(): Promise<Category[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getCollection("posts", isPublicPost);
 	const count: { [key: string]: { count: number; I18nKey: string } } = {};
 	allBlogPosts.forEach((post: { data: { category: string | null } }) => {
 		if (!post.data.category) {

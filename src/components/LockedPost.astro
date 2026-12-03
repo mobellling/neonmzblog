@@ -1,0 +1,141 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { lockedPayloadUrl } from "@utils/locked-urls";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	hash: string;
+}
+
+const { hash } = Astro.props;
+const title = i18n(I18nKey.lockedTitle);
+const payloadUrl = lockedPayloadUrl(hash);
+---
+
+<MainGridLayout title={title} description={i18n(I18nKey.lockedDescription)} setOGTypeArticle={false}>
+    <meta slot="head" name="robots" content="noindex, nofollow" />
+    <div
+        id="locked-root"
+        class="card-base rounded-[var(--radius-large)] px-6 md:px-9 py-8 relative"
+        data-pagefind-ignore
+        data-payload-url={payloadUrl}
+        data-msg-wrong={i18n(I18nKey.lockedWrongPassword)}
+        data-msg-load={i18n(I18nKey.lockedLoadFailed)}
+        data-msg-unsupported={i18n(I18nKey.lockedUnsupported)}
+    >
+        <div class="flex items-center gap-3 mb-4">
+            <div class="h-10 w-10 rounded-md bg-black/5 dark:bg-white/10 flex items-center justify-center text-[var(--primary)]">
+                <Icon name="material-symbols:lock" class="text-2xl" />
+            </div>
+            <h1 class="font-bold text-3xl md:text-[2.25rem]/[2.75rem] text-90">{title}</h1>
+        </div>
+        <p class="text-75 mb-5">{i18n(I18nKey.lockedDescription)}</p>
+        <form id="locked-form" class="flex flex-col md:flex-row gap-3">
+            <label class="sr-only" for="locked-password">{i18n(I18nKey.lockedPassword)}</label>
+            <input
+                id="locked-password"
+                class="btn-regular px-4 py-3 flex-1 min-w-0"
+                type="password"
+                autocomplete="current-password"
+                placeholder={i18n(I18nKey.lockedPassword)}
+            />
+            <button class="btn-regular px-6 py-3" type="submit">{i18n(I18nKey.lockedUnlock)}</button>
+        </form>
+        <p id="locked-error" class="hidden text-sm mt-3 text-[var(--primary)]" role="alert"></p>
+    </div>
+</MainGridLayout>
+
+<script>
+    import { decryptText, LOCKED_DECRYPT_ERROR } from "@utils/locked-crypto";
+
+    interface SwupLike {
+        navigate?: (url: string, options?: Record<string, unknown>) => void;
+        hooks?: {
+            on: (name: string, handler: () => void) => void;
+        };
+    }
+
+    const root = document.getElementById("locked-root");
+    const form = document.getElementById("locked-form");
+    const input = document.getElementById("locked-password") as HTMLInputElement | null;
+    const button = form?.querySelector("button") as HTMLButtonElement | null;
+    const errorEl = document.getElementById("locked-error");
+    if (root && form && input && button && errorEl) {
+        const payloadUrl = root.dataset.payloadUrl || "";
+        let pendingHtml = "";
+
+        const showError = (message: string): void => {
+            errorEl.textContent = message;
+            errorEl.classList.remove("hidden");
+        };
+
+        const injectPending = (): void => {
+            if (!pendingHtml) return;
+            const doc = new DOMParser().parseFromString(pendingHtml, "text/html");
+            const main = document.querySelector("main");
+            const nextMain = doc.querySelector("main");
+            if (main && nextMain) main.innerHTML = nextMain.innerHTML;
+            const toc = document.getElementById("TOC-sidebar-wrapper");
+            const nextToc = doc.getElementById("TOC-sidebar-wrapper");
+            if (toc && nextToc) toc.innerHTML = nextToc.innerHTML;
+            if (doc.title) document.title = doc.title;
+            pendingHtml = "";
+        };
+
+        const attachSwupHook = (): void => {
+            const swup = (window as unknown as { swup?: SwupLike }).swup;
+            if (!swup?.hooks) return;
+            swup.hooks.on("content:replace", injectPending);
+        };
+        if ((window as unknown as { swup?: SwupLike }).swup) attachSwupHook();
+        else document.addEventListener("swup:enable", attachSwupHook);
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            errorEl.classList.add("hidden");
+            const password = input.value;
+            if (!password || !payloadUrl) return;
+            button.disabled = true;
+
+            (async () => {
+                const res = await fetch(payloadUrl, { cache: "no-store" });
+                if (!res.ok) throw new Error(`payload ${res.status}`);
+                const payload = (await res.json()) as Parameters<typeof decryptText>[0];
+                const html = await decryptText(payload, password);
+                if (!/<html/i.test(html)) throw new Error(LOCKED_DECRYPT_ERROR);
+                pendingHtml = html;
+                const swup = (window as unknown as { swup?: SwupLike }).swup;
+                if (swup?.navigate) {
+                    swup.navigate(`${window.location.pathname}?unlock=1`, {
+                        history: "replace",
+                        cache: { read: false, write: false },
+                    });
+                } else {
+                    document.open();
+                    document.write(html);
+                    document.close();
+                }
+            })()
+                .catch((error: unknown) => {
+                    if (
+                        error instanceof Error &&
+                        error.message === LOCKED_DECRYPT_ERROR
+                    ) {
+                        showError(root.dataset.msgWrong || "");
+                    } else if (
+                        error instanceof Error &&
+                        /algorithm|unsupported/i.test(error.message)
+                    ) {
+                        showError(root.dataset.msgUnsupported || "");
+                    } else {
+                        showError(root.dataset.msgLoad || "");
+                    }
+                })
+                .finally(() => {
+                    button.disabled = false;
+                });
+        });
+    }
+</script>

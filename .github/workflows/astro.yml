@@ -8,6 +8,10 @@ on:
 
   workflow_dispatch:
 
+  # Sent by content repos (private or public) after they receive new posts.
+  repository_dispatch:
+    types: [locked-posts-update, content-update]
+
 permissions:
   contents: read
   pages: write
@@ -19,6 +23,11 @@ concurrency:
 
 env:
   BUILD_PATH: "."
+  # JSON array; see scripts/ci/checkout-content-repos.mjs. Empty = skip.
+  CONTENT_REPOS: ${{ secrets.CONTENT_REPOS }}
+  # Legacy single private-repo fallback (merged into src/content/private-posts).
+  LOCKED_POSTS_REPO: ${{ secrets.LOCKED_POSTS_REPO }}
+  LOCKED_POSTS_TOKEN: ${{ secrets.LOCKED_POSTS_TOKEN }}
 
 jobs:
   build:
@@ -39,6 +48,12 @@ jobs:
         with:
           node-version: "22"
           cache: "pnpm"
+
+      # 内容仓库（可多个，pub / pri 均可）；未配置 secrets 时自动跳过
+      - name: Checkout content repositories
+        if: env.CONTENT_REPOS != '' || env.LOCKED_POSTS_REPO != ''
+        run: node ./scripts/ci/checkout-content-repos.mjs
+        working-directory: ${{ env.BUILD_PATH }}
 
       # 配置 GitHub Pages
       - name: Setup Pages
