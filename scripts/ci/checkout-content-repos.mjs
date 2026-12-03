@@ -96,10 +96,10 @@ function cloneUrl(repository, token) {
 function listFiles(dir) {
 	if (!existsSync(dir)) return [];
 	const out = [];
-	// withFileTypes + isSymbolicLink: never follow links, so a content repo
-	// cannot make us walk outside the cloned tree (which would later ENOENT).
+	// withFileTypes + dotfile skip: hidden files/dirs (.github, .git, .obsidian,
+	// .DS_Store...) are workflow metadata, never site content.
 	for (const dirent of readdirSync(dir, { withFileTypes: true })) {
-		if (dirent.name === ".git") continue;
+		if (dirent.name.startsWith(".")) continue;
 		const full = join(dir, dirent.name);
 		if (dirent.isSymbolicLink()) {
 			console.warn(`[content-repos] skipping symlink: ${full}`);
