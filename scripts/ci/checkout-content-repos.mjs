@@ -124,6 +124,23 @@ if (!repos.length) {
 	rmSync(TEMP_ROOT, { recursive: true, force: true });
 	mkdirSync(TEMP_ROOT, { recursive: true });
 
+	// Content repos own src/content/posts. Clear the framework repo's local
+	// copy before the first clone so tracked legacy posts cannot collide.
+	// Set CLEAR_LOCAL_POSTS=0 to keep them (e.g. for local hybrid testing).
+	const targetsPosts = repos.some(
+		(item) => validateTarget(item.target) === resolve(ROOT, DEFAULT_TARGET),
+	);
+	const clearLocal =
+		targetsPosts &&
+		!["0", "false", "no", "off"].includes(
+			(process.env.CLEAR_LOCAL_POSTS || "").trim().toLowerCase(),
+		);
+	if (clearLocal) {
+		const postsDir = validateTarget(DEFAULT_TARGET);
+		rmSync(postsDir, { recursive: true, force: true });
+		console.log(`[content-repos] cleared local ${DEFAULT_TARGET}`);
+	}
+
 	/** target absolute path -> relative paths already written there */
 	const written = new Map();
 

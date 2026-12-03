@@ -28,6 +28,7 @@ env:
   # Legacy single private-repo fallback (merged into src/content/private-posts).
   LOCKED_POSTS_REPO: ${{ secrets.LOCKED_POSTS_REPO }}
   LOCKED_POSTS_TOKEN: ${{ secrets.LOCKED_POSTS_TOKEN }}
+  CLEAR_LOCAL_POSTS: true
 
 jobs:
   build:

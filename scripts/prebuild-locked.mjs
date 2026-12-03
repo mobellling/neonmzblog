@@ -5,25 +5,11 @@
 // CLEAR_LOCAL_POSTS=1 (or --clear-local-posts) makes this repo a pure framework:
 // src/content/posts is emptied before content repos are expected to populate it.
 
-import { existsSync, rmSync } from "node:fs";
 import {
 	clearLockedManifest,
 	discoverLockedPosts,
-	POSTS_ROOT,
 	writeLockedManifest,
 } from "./locked-manifest.mjs";
-
-const clearLocal =
-	process.argv.includes("--clear-local-posts") ||
-	["1", "true", "yes", "on"].includes(
-		(process.env.CLEAR_LOCAL_POSTS || "").trim().toLowerCase(),
-	);
-
-if (clearLocal) {
-	if (existsSync(POSTS_ROOT))
-		rmSync(POSTS_ROOT, { recursive: true, force: true });
-	console.log("[locked-posts] cleared local src/content/posts");
-}
 
 clearLockedManifest();
 const posts = discoverLockedPosts();

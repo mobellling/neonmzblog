@@ -24,6 +24,7 @@ jobs:
       CONTENT_REPOS: ${{ secrets.CONTENT_REPOS }}
       LOCKED_POSTS_REPO: ${{ secrets.LOCKED_POSTS_REPO }}
       LOCKED_POSTS_TOKEN: ${{ secrets.LOCKED_POSTS_TOKEN }}
+      CLEAR_LOCAL_POSTS: true
     steps:
       - name: Setup Node.js
         uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
@@ -58,6 +59,7 @@ jobs:
       CONTENT_REPOS: ${{ secrets.CONTENT_REPOS }}
       LOCKED_POSTS_REPO: ${{ secrets.LOCKED_POSTS_REPO }}
       LOCKED_POSTS_TOKEN: ${{ secrets.LOCKED_POSTS_TOKEN }}
+      CLEAR_LOCAL_POSTS: true
     steps:
       - name: Setup Node.js
         uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
