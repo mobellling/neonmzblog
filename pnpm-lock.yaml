@@ -210,6 +210,9 @@ importers:
       vite:
         specifier: ^7.3.7
         version: 7.3.7(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.80.4)(stylus@0.64.0)(terser@5.51.2)(yaml@2.8.2)
+      yaml:
+        specifier: 2.8.2
+        version: 2.8.2
 
 packages:
 

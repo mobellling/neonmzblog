@@ -1,4 +1,5 @@
 import { defineCollection } from "astro:content";
+import { pathToFileURL } from "node:url";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
@@ -8,6 +9,7 @@ import { z } from "astro/zod";
 // 由此推导，astro 生成类型同样依赖它），collection 用显式泛型标注。
 
 type PostData = {
+	algorithm: "none" | "aes-256-gcm";
 	title: string;
 	published: Date;
 	updated?: Date;
@@ -32,6 +34,7 @@ type AboutData = {
 };
 
 const postsSchema = z.object({
+	algorithm: z.enum(["none", "aes-256-gcm"]).default("none"),
 	title: z.string(),
 	published: z.coerce.date(),
 	updated: z.coerce.date().optional(),
@@ -71,6 +74,20 @@ const postsCollection = defineCollection({
 	schema: postsSchema,
 }) as CollectionConfig<typeof postsSchema, ReturnType<typeof glob>>;
 
+const lockedCollection: CollectionConfig<typeof postsSchema> = defineCollection(
+	{
+		loader: process.env.LOCKED_BUILD_DIR
+			? glob({
+					pattern: "*.md",
+					base: pathToFileURL(process.env.LOCKED_BUILD_DIR),
+					generateId: ({ entry }) => entry.slice(0, -".md".length),
+					retainBody: false,
+				})
+			: () => [],
+		schema: postsSchema,
+	},
+);
+
 const aboutCollection = defineCollection({
 	loader: glob({
 		pattern: "**/[^_]*.{md,mdx}",
@@ -96,11 +113,13 @@ const httpStatusCollection = defineCollection({
 }) as CollectionConfig<typeof httpStatusSchema, ReturnType<typeof glob>>;
 
 export const collections: {
+	locked: typeof lockedCollection;
 	about: typeof aboutCollection;
 	posts: typeof postsCollection;
 	spec: typeof specCollection;
 	http: typeof httpStatusCollection;
 } = {
+	locked: lockedCollection,
 	about: aboutCollection,
 	posts: postsCollection,
 	spec: specCollection,

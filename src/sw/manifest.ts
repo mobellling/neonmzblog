@@ -622,7 +622,7 @@ export async function fillMissing(): Promise<{ filled: string[] }> {
 	const m = await loadStoredManifest();
 	const cached = await cachedKeySet();
 	const missing = Object.keys(m).filter(
-		(k) => !cached.has(absUrl(k)) && !isSatisfied(k),
+		(k) => !m[k].pragmas.nocache && !cached.has(absUrl(k)) && !isSatisfied(k),
 	);
 	if (!missing.length) return { filled: [] };
 	const filled = await downloadIntoCache(missing.map(absUrl), P.IDLE);

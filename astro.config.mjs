@@ -29,6 +29,7 @@ import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import sitemap from "@astrojs/sitemap";
 
 import vue from "@astrojs/vue";
+import { lockedBuild } from "./scripts/locked-build.mjs";
 
 // const site =
 // 	process.env.SITE ||
@@ -56,6 +57,7 @@ export default defineConfig({
         smoothScrolling: true,
         cache: true,
         preload: true,
+        ignore: (url) => url.startsWith("/locked/") || location.pathname.startsWith("/locked/"),
         accessibility: true,
         updateHead: false,
         updateBodyClass: false,
@@ -124,8 +126,8 @@ export default defineConfig({
             minifyJS: true,
             minifySVG: true,
         }), sitemap({
-            filter: (page) => !page.startsWith(site + '/http/'),
-        }), vue()],
+            filter: (page) => !/^\/(http|locked)\//.test(new URL(page).pathname),
+        }), vue(), lockedBuild()],
     markdown: {
         remarkPlugins: [
             remarkMath,

@@ -19,6 +19,7 @@ build
 .vscode
 .obsidian
 .astro
+/.locked-source/
 
 .claude/
 .cursor/

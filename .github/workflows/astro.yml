@@ -50,9 +50,38 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: ${{ env.BUILD_PATH }}
 
-      # 构建 Astro
+      - name: Check private source configuration
+        id: private
+        env:
+          ENABLED: ${{ github.ref == 'refs/heads/main' && secrets.LOCKED_POSTS_REPO != '' && secrets.LOCKED_POSTS_TOKEN != '' && 'true' || 'false' }}
+        run: echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+
+      - name: Check out private articles
+        if: steps.private.outputs.enabled == 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ secrets.LOCKED_POSTS_REPO }}
+          token: ${{ secrets.LOCKED_POSTS_TOKEN }}
+          path: .locked-source
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Build with Astro
-        run: pnpm build
+        env:
+          PRIVATE_ENABLED: ${{ steps.private.outputs.enabled }}
+          LOCKED_POSTS_KEY: ${{ github.ref == 'refs/heads/main' && secrets.LOCKED_POSTS_KEY || '' }}
+        run: |
+          if [[ "$PRIVATE_ENABLED" == true && -d .locked-source/posts ]]; then
+            export LOCKED_POSTS_DIR="$GITHUB_WORKSPACE/.locked-source/posts"
+            # Astro diagnostics can quote private Markdown or frontmatter.
+            if ! pnpm build > "$RUNNER_TEMP/locked-build.log" 2>&1; then
+              echo "::error::Private article build failed. Reproduce with pnpm build in a private checkout."
+              exit 1
+            fi
+          else
+            pnpm build
+          fi
         working-directory: ${{ env.BUILD_PATH }}
 
       # 上传构建产物

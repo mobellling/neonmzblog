@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import Article from "@components/Article.astro";
+import UnlockArticle from "@components/UnlockArticle.svelte";
+import { siteConfig } from "@/config";
+import { lockedLabels } from "@/i18n/locked";
+import "@/styles/variables.css";
+import "@/styles/global.css";
+
+export async function getStaticPaths() {
+	if (!import.meta.env.PROD || !process.env.LOCKED_BUILD_DIR) return [];
+	const posts = await getCollection("locked");
+	return [
+		{ params: { id: "unlock-template" }, props: { entry: null } },
+		...posts.map((entry) => ({ params: { id: entry.id }, props: { entry } })),
+	];
+}
+
+const { entry } = Astro.props;
+const lang = siteConfig.lang;
+---
+{entry ? <Article entry={entry} /> : <html lang={lang.replace("_", "-")}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex,nofollow" />
+		<title>{lockedLabels(lang).title}</title>
+	</head>
+	<body class="min-h-screen grid place-items-center p-4">
+		<main class="card-base p-6 w-full max-w-sm" data-pagefind-ignore="all">
+			<UnlockArticle client:load {lang} />
+		</main>
+		<script is:inline id="locked-data" type="application/octet-stream">__LOCKED_ARTICLE_CIPHERTEXT__</script>
+	</body>
+</html>}

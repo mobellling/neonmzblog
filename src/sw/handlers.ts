@@ -47,6 +47,7 @@ import {
 	isManifestReady,
 	manifestLookup,
 	noteSatisfied,
+	sync,
 } from "./manifest";
 import {
 	cacheModeFor,
@@ -68,6 +69,8 @@ import {
 	navFallbackAllowed,
 	offlineResponse,
 } from "./serve";
+
+const lockedArticlePath = /^\/locked\/[a-f0-9]{32}(?:\/index\.html|\/)?$/;
 
 export async function handleSameOrigin(
 	ctx: FetchCtx,
@@ -101,6 +104,9 @@ export async function handleSameOrigin(
 		return finalize(res, url.href, from, ms);
 	};
 
+	const noStore =
+		entry?.pragmas.nocache || (RESPECT_NO_STORE && req.cache === "no-store");
+	const cacheMode = isManifestReady() ? cacheModeFor("normal") : "no-cache";
 	const netFetch = async (priority: number): Promise<Response> =>
 		scheduledFetch(
 			req.url,
@@ -109,13 +115,13 @@ export async function handleSameOrigin(
 				// failOpen 透传窗口（清单未就位）强制 no-cache：绕过浏览器 HTTP 缓存
 				// （GH Pages 对 HTML 有 max-age=600），保证写入缓存的副本是最新的，
 				// 无需事后再用清单验证。清单就位后恢复默认策略（允许 304 省流量）。
-				cache: isManifestReady() ? cacheModeFor("normal") : "no-cache",
+				cache: noStore ? "no-store" : cacheMode,
 			},
 			queueTimeoutFor(priority),
 		);
 
 	/* ---------------- no-store ---------------- */
-	if (RESPECT_NO_STORE && req.cache === "no-store") {
+	if (noStore) {
 		if (!isReachable(url.origin))
 			return done(unreachableResponse(), "offline-miss");
 		try {
@@ -331,10 +337,17 @@ export async function handleManifestMiss(
 	if (!manifestOnlyApplies(url, dest, isNavigation)) return null;
 
 	const key = manifestPathOf(url.href);
-	const { empty, entry } = await manifestLookup(key);
+	let { empty, entry } = await manifestLookup(key);
+	// A newly published direct link may arrive before the navigation sync finishes.
+	// Wait for the shared sync and recheck membership, including directory aliases.
+	const locked = lockedArticlePath.test(key);
+	if (!entry && locked && isReachable(ORIGIN)) {
+		await sync({ mode: "install" });
+		({ empty, entry } = await manifestLookup(key));
+	}
 
 	// 清单未加载 → 放行回源，否则 SW 刚装上会把全站判 404
-	if (empty && MANIFEST_ONLY_FAIL_OPEN) return null;
+	if (empty && MANIFEST_ONLY_FAIL_OPEN && !locked) return null;
 	// 已登记 → 正常流程（缓存命中或回源下载）
 	if (entry) return null;
 

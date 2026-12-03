@@ -1,0 +1,65 @@
+# Copy to .github/workflows/publish.yml in the PRIVATE article repository.
+name: Publish locked articles
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check settings
+        id: settings
+        env:
+          REPORT: ${{ secrets.PUBLIC_BLOG_REPO != '' && secrets.LOCKED_POSTS_KEY != '' && 'true' || 'false' }}
+          NOTIFY: ${{ secrets.PUBLIC_BLOG_REPO != '' && secrets.PUBLIC_BLOG_TOKEN != '' && 'true' || 'false' }}
+        run: |
+          echo "report=$REPORT" >> "$GITHUB_OUTPUT"
+          echo "notify=$NOTIFY" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.settings.outputs.report == 'true'
+        with:
+          path: articles
+          persist-credentials: false
+
+      - name: Get the shared password derivation script
+        if: steps.settings.outputs.report == 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ secrets.PUBLIC_BLOG_REPO }}
+          ref: main
+          path: blog
+          sparse-checkout: scripts/locked-posts.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Prepare private reading links
+        if: steps.settings.outputs.report == 'true'
+        env:
+          LOCKED_POSTS_KEY: ${{ secrets.LOCKED_POSTS_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/report" articles/posts
+          cp blog/scripts/locked-posts.mjs "$RUNNER_TEMP/report/"
+          npm install --prefix "$RUNNER_TEMP/report" --ignore-scripts --no-audit --no-fund yaml@2.8.2
+          node "$RUNNER_TEMP/report/locked-posts.mjs" articles/posts "$RUNNER_TEMP/reading-links.json"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.settings.outputs.report == 'true'
+        with:
+          name: reading-links
+          path: ${{ runner.temp }}/reading-links.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Request Pages rebuild
+        if: steps.settings.outputs.notify == 'true' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_BLOG_TOKEN }}
+          PUBLIC_REPO: ${{ secrets.PUBLIC_BLOG_REPO }}
+        run: gh workflow run astro.yml --repo "$PUBLIC_REPO" --ref main

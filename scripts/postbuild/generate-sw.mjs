@@ -12,11 +12,12 @@ import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { build } from "vite";
+import { fileURLToPath } from "node:url";
 
 const DIST = process.argv[2] || "dist";
 
 await build({
-	configFile: new URL("../../vite.sw.config.ts", import.meta.url).pathname,
+	configFile: fileURLToPath(new URL("../../vite.sw.config.ts", import.meta.url)),
 	logLevel: "warn",
 	build: {
 		outDir: DIST,
@@ -34,7 +35,7 @@ const lines = files.map((f) => {
 	const buf = readFileSync(join(DIST, f));
 	const hash = createHash("md5").update(buf).digest("hex").slice(0, 8);
 	const cleanPath = `/${f.split(/[\\/]/).join("/")}`;
-	return `${cleanPath} ${hash}`;
+	return `${cleanPath} ${hash}${cleanPath.startsWith("/locked/") ? ",nocache" : ""}`;
 });
 
 writeFileSync(join(DIST, "_hash"), lines.join("\n"));

@@ -38,10 +38,9 @@ async function main() {
 		break;
 	}
 
-	// 3. 删掉 ec css 文件
-	for (const f of ecFiles) {
-		await unlink(join(ASTRO_DIR, f));
-		console.log(`[merge-ec] 已删除 ${f}`);
+	// Encrypted documents still reference their original stylesheet after unlocking.
+	if (!(await readdir("dist")).includes("locked")) {
+		for (const f of ecFiles) await unlink(join(ASTRO_DIR, f));
 	}
 
 	// 4. 遍历 dist 下所有 html，删掉指向 ec css 的 link

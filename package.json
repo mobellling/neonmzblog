@@ -84,7 +84,8 @@
     "postcss-combine-duplicated-selectors": "^11.0.0",
     "postcss-import": "^17.0.1",
     "terser": "^5.36",
-    "vite": "^7.3.7"
+    "vite": "^7.3.7",
+    "yaml": "2.8.2"
   },
   "packageManager": "pnpm@9.14.4"
 }
