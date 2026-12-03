@@ -93,7 +93,7 @@ function cloneUrl(repository, token) {
 }
 
 /** @returns {string[]} relative file paths, excluding the framework placeholder */
-function listFiles(dir) {
+function listFiles(dir, base = dir) {
 	if (!existsSync(dir)) return [];
 	const out = [];
 	// withFileTypes + dotfile skip: hidden files/dirs (.github, .git, .obsidian,
@@ -103,9 +103,9 @@ function listFiles(dir) {
 		const full = join(dir, dirent.name);
 		if (dirent.isSymbolicLink()) {
 			console.warn(`[content-repos] skipping symlink: ${full}`);
-		} else if (dirent.isDirectory()) out.push(...listFiles(full));
+		} else if (dirent.isDirectory()) out.push(...listFiles(full, base));
 		else if (dirent.name !== ".gitkeep")
-			out.push(relative(dir, full).replace(/\\/g, "/"));
+			out.push(relative(base, full).replace(/\\/g, "/"));
 	}
 	return out;
 }
