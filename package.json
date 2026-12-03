@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
-    "build": "node ./scripts/prebuild-locked.mjs && astro build && node ./scripts/postbuild.mjs",
+    "build": "node ./scripts/prebuild-locked.mjs --clear-local-posts && astro build && node ./scripts/postbuild.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
